@@ -660,8 +660,8 @@ function toast(m,u){$('toastT').textContent=m;$('toastB').hidden=!u;$('toast').c
 $('toastB').onclick=()=>{if(undo){undo.u=Date.now();if(S.del)delete S.del[undo.id];S.tx.push(undo);undo=null;save();render();toast('Transaction restored')}};
 
 /* ---------- cloud sync (Firebase: Google sign-in + Firestore) ---------- */
-let fbReady=false,auth=null,fs=null,user=null,unsubs=[],pushTimer=null,pushing=false,syncMsg='';
-const FBV='10.12.2',FBU=n=>`https://www.gstatic.com/firebasejs/${FBV}/firebase-${n}-compat.js`;
+let fbReady=false,auth=null,fs=null,user=null,syncMsg='';
+const FBV='10.14.1',FBU=n=>`https://www.gstatic.com/firebasejs/${FBV}/firebase-${n}-compat.js`;
 const loadJs=src=>new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=rej;document.head.appendChild(e)});
 const setMsg=m=>{syncMsg=m;const el=$('sySt');if(el)el.textContent=m};
 async function fbInit(){
@@ -671,17 +671,17 @@ async function fbInit(){
     if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);
     auth=firebase.auth();fs=firebase.firestore();fbReady=true;
     auth.getRedirectResult().catch(e=>setMsg(fbErr(e)));
-    auth.onAuthStateChanged(u=>{user=u;stopSync();if(u)startSync();else setMsg('');render()});
+    auth.onAuthStateChanged(u=>{const was=user&&user.uid;user=u;if(u){if(u.uid!==was){setMsg('Syncing…');syncNow()}}else setMsg('');render()});
   }catch(e){setMsg(navigator.onLine?'Could not load cloud sync':'Offline — sync will start when you are online')}
 }
-addEventListener('online',()=>{if(!fbReady)fbInit();else schedulePush()});
-const fbErr=e=>({'auth/popup-closed-by-user':'Sign-in cancelled','auth/unauthorized-domain':'This site is not on the Firebase authorized domains list','auth/network-request-failed':'No internet connection','permission-denied':'Firebase rules are blocking access'}[e&&e.code]||(e&&e.message)||'Something went wrong');
+addEventListener('online',()=>{if(!fbReady)fbInit();else syncNow()});
+const fbErr=e=>({'auth/popup-closed-by-user':'Sign-in cancelled','auth/unauthorized-domain':'This site is not on the Firebase authorized domains list','auth/network-request-failed':'No internet connection','permission-denied':'Firebase rules are blocking access','unavailable':'Cannot reach the cloud right now — will retry'}[e&&e.code]||(/INTERNAL ASSERTION/.test(e&&e.message)?'Sync hiccup — tap Sync to retry':(e&&e.message))||'Something went wrong');
 function signIn(){
   if(!fbReady){toast('Cloud sync is still loading');fbInit();return}
   const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
   auth.signInWithPopup(p).catch(e=>{if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/cancelled-popup-request'].includes(e.code))auth.signInWithRedirect(p);else{setMsg(fbErr(e));toast(fbErr(e))}})}
 function signOutCloud(){if(!auth)return;if(!confirm('Sign out? Your data stays on this phone and in the cloud.'))return;auth.signOut()}
-function stopSync(){unsubs.forEach(f=>{try{f()}catch(e){}});unsubs=[]}
+function stopSync(){}
 const userRef=()=>fs.collection('users').doc(user.uid);
 const clean=o=>JSON.parse(JSON.stringify(o));
 function mergeTx(d){
@@ -707,46 +707,46 @@ function applyMeta(m,union){
     if(m.accs)S.accs=A(m.accs);if(m.cats)S.cats={exp:A(m.cats.exp),inc:A(m.cats.inc)};if(m.bud)S.bud={total:+m.bud.total||0,cat:m.bud.cat||{}};if(m.rec)S.rec=A(m.rec);if(m.cur)S.cur=String(m.cur);
     S.mu=+m.u||0;metaHash=JSON.stringify([S.accs,S.cats,S.bud,S.rec,S.cur]);
   }}
-async function startSync(){
-  const me=user;
-  if(!S.sync||S.sync.uid!==me.uid)S.sync={uid:me.uid,lastPush:0,lastPull:0};
-  setMsg('Syncing…');
+/* one sync pass: pull meta, pull changed transactions, push local changes. No live listeners. */
+let syncing=false,again=false;
+async function syncNow(full){
+  if(!user||!fs)return;if(syncing){again=true;return}
+  syncing=true;const me=user;
   try{
-    const metaRef=userRef().collection('meta').doc('state');
-    if(!S.sync.lastPush){const d=await metaRef.get();if(d.exists){applyMeta(d.data(),true);S.mu=Date.now()}}
-    if(user!==me)return;
-    unsubs.push(metaRef.onSnapshot(d=>{if(!d.exists||d.metadata.hasPendingWrites)return;const m=d.data();if((+m.u||0)>(+S.mu||0)){applyMeta(m,false);save();render()}},e=>setMsg(fbErr(e))));
-    const since=firebase.firestore.Timestamp.fromMillis(S.sync.lastPull||0);
-    unsubs.push(userRef().collection('tx').where('su','>',since).onSnapshot(snap=>{
-      let ch=false,mx=S.sync.lastPull||0;
-      snap.docChanges().forEach(c=>{if(c.type==='removed')return;const d=c.doc.data();if(!d.su)return;mx=Math.max(mx,d.su.toMillis());if(mergeTx(d))ch=true});
-      S.sync.lastPull=mx;if(ch){runRecurring();render()}save(!ch);
-      if(!snap.metadata.hasPendingWrites)setMsg('Synced · '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}));
-    },e=>setMsg(fbErr(e))));
-    pushNow();
-  }catch(e){setMsg(fbErr(e))}}
-function schedulePush(){if(!user||!fs)return;clearTimeout(pushTimer);pushTimer=setTimeout(pushNow,800)}
-async function pushNow(){
-  if(!user||!fs||!S.sync)return;if(pushing){schedulePush();return}
-  pushing=true;const since=S.sync.lastPush||0,start=Date.now(),ST=firebase.firestore.FieldValue.serverTimestamp(),base=userRef(),ops=[];
+    if(!S.sync||S.sync.uid!==me.uid)S.sync={uid:me.uid,lastPush:0,lastPull:0};
+    if(full){S.sync.lastPush=0;S.sync.lastPull=0}
+    const base=userRef(),metaRef=base.collection('meta').doc('state');
+    const md=await metaRef.get();
+    if(md.exists){const m=md.data();if(!S.sync.lastPush){applyMeta(m,true);S.mu=Date.now()}else if((+m.u||0)>(+S.mu||0))applyMeta(m,false)}
+    const q=await base.collection('tx').where('su','>',firebase.firestore.Timestamp.fromMillis(S.sync.lastPull||0)).get();
+    let ch=false,mx=S.sync.lastPull||0;
+    q.forEach(doc=>{const d=doc.data();if(!d.su||!d.su.toMillis)return;mx=Math.max(mx,d.su.toMillis());if(mergeTx(d))ch=true});
+    S.sync.lastPull=mx;
+    if(ch)runRecurring();
+    await pushOps(base);
+    await save(true);
+    if(user===me){render();setMsg('Synced · '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}))}
+  }catch(e){setMsg(navigator.onLine?fbErr(e):'Offline — changes will sync when you are online')}
+  syncing=false;if(again){again=false;setTimeout(()=>syncNow(),400)}}
+async function pushOps(base){
+  const since=S.sync.lastPush||0,start=Date.now(),ST=firebase.firestore.FieldValue.serverTimestamp(),ops=[];
   S.tx.forEach(t=>{const u=+t.u||+t.ts||1;if(u>since)ops.push([base.collection('tx').doc(t.id),{...clean(t),u,su:ST}])});
   Object.entries(S.del||{}).forEach(([id,u])=>{if(u>since)ops.push([base.collection('tx').doc(id),{id,del:true,u,su:ST}])});
   if(!S.mu)S.mu=start;
   if(S.mu>since)ops.push([base.collection('meta').doc('state'),{...clean({accs:S.accs,cats:S.cats,bud:S.bud,rec:S.rec,cur:S.cur}),u:S.mu,su:ST}]);
-  try{
-    for(let i=0;i<ops.length;i+=400){const b=fs.batch();ops.slice(i,i+400).forEach(([r,d])=>b.set(r,d));await b.commit()}
-    S.sync.lastPush=start-1;
-    if(ops.length)setMsg('Synced · '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}));
-    await save(true);
-  }catch(e){setMsg(navigator.onLine?fbErr(e):'Offline — changes will sync when you are online')}
-  pushing=false}
+  for(let i=0;i<ops.length;i+=400){const b=fs.batch();ops.slice(i,i+400).forEach(([r,d])=>b.set(r,d));await b.commit()}
+  S.sync.lastPush=start-1}
+let pushTimer=null;
+function schedulePush(){if(!user||!fs)return;clearTimeout(pushTimer);pushTimer=setTimeout(()=>syncNow(),1000)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow()});
+setInterval(()=>{if(document.visibilityState==='visible')syncNow()},30000);
 function renderSync(){
   const el=$('mSync');if(!el)return;
   if(!FB_CONFIG){$('mSyncG').style.display='none';return}
   if(!fbReady){el.innerHTML=`<div class="it"><div class="ic">${svg('cloud')}</div><div class="m">Cloud sync<small id="sySt">${esc(syncMsg||'Loading…')}</small></div></div>`;return}
   if(!user){el.innerHTML=`<div class="it"><div class="ic">${svg('cloud')}</div><div class="m">Back up to the cloud<small id="sySt">${esc(syncMsg||'Sign in once to sync across your phones')}</small></div></div><div style="padding:0 16px 14px"><button class="pri" id="sySign" style="width:100%;display:flex;gap:8px;align-items:center;justify-content:center">${svg('google')}Sign in with Google</button></div>`;$('sySign').onclick=signIn;return}
   el.innerHTML=`<div class="it"><div class="ic">${svg('cloud')}</div><div class="m">${esc(user.email||user.displayName||'Signed in')}<small id="sySt">${esc(syncMsg||'Syncing…')}</small></div><button id="syNow">Sync</button></div><div class="it"><div class="m">Sign out<small>Data stays on this phone and in the cloud</small></div><button class="ghost" id="syOut">Sign out</button></div>`;
-  $('syNow').onclick=()=>{setMsg('Syncing…');S.sync.lastPush=0;pushNow()};$('syOut').onclick=signOutCloud}
+  $('syNow').onclick=()=>{setMsg('Syncing…');syncNow(true)};$('syOut').onclick=signOutCloud}
 
 /* ---------- start ---------- */
 (async()=>{
