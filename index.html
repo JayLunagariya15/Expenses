@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My expenses</title>
+<meta name="claude:search" content="A mobile expense tracker for recording daily spending. Add, edit, search and delete expenses by amount, category, date and note, see monthly totals and a category breakdown as bars, and export records as CSV. Clean green-and-white money app look, like a simple budgeting or spending log app.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#00a862">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e9f5ee);--sub:light-dark(#5b6360,#9bb2a6);--g:#00a862;--mist:light-dark(#eafaf2,#0f2419);--line:light-dark(#e3e8e5,#1d3427);--red:#e5484d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border-radius:12px;border:0;cursor:pointer;padding:0 16px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+input,select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);width:100%}
+main{max-width:640px;margin:0 auto;padding:0 16px 120px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--g);color:#fff;padding:20px 16px 26px}
+.top div{max-width:640px;margin:0 auto}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:20px;font-weight:500;flex:1}
+.top select{background:rgba(255,255,255,.18);border:0;color:#fff;width:auto}
+.top select option{color:#000}
+.big{font-size:48px;margin:14px 0 4px}
+.top p{margin:0;opacity:.9;font-size:15px}
+</style>
+<header class="top"><div>
+  <div class="row"><h1>My expenses</h1><select id="month" aria-label="Month"></select></div>
+  <div class="big num" id="total">—</div>
+  <p id="sumline">Loading…</p>
+</div></header>
+
+<style>
+.card{background:var(--mist);border-radius:18px;padding:16px;margin-top:16px}
+.card h2{font-size:18px;margin-bottom:12px}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.form .w{grid-column:1/-1}
+.pri{background:var(--g);color:#fff;font-weight:600}
+.ghost{background:transparent;border:1px solid var(--line)}
+label{font-size:13px;color:var(--sub);display:block;margin-bottom:4px}
+</style>
+<main>
+<section class="card" id="formcard">
+  <h2 id="ftitle">Add an expense</h2>
+  <form class="form" id="f">
+    <div><label for="amt">Amount</label><input id="amt" type="number" inputmode="decimal" step="0.01" min="0" required placeholder="0.00"></div>
+    <div><label for="date">Date</label><input id="date" type="date" required></div>
+    <div class="w"><label for="cat">Category</label><select id="cat"></select></div>
+    <div class="w"><label for="note">Note</label><input id="note" type="text" maxlength="120" placeholder="e.g. Groceries"></div>
+    <div class="w row"><button class="pri" type="submit" id="save" style="flex:1">Save expense</button><button type="button" class="ghost" id="cancel" hidden>Cancel</button></div>
+  </form>
+</section>
+
+<style>
+.bar{margin:8px 0}
+.bar .l{display:flex;justify-content:space-between;font-size:14px}
+.bar .t{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:4px}
+.bar .t i{display:block;height:100%;background:var(--g)}
+.empty{color:var(--sub);font-size:14px;margin:0}
+</style>
+<section class="card">
+  <h2>Where it went</h2>
+  <div id="bars"></div>
+</section>
+
+<style>
+.list{list-style:none;margin:0;padding:0}
+.it{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.it:last-child{border:0}
+.ic{width:40px;height:40px;border-radius:12px;background:var(--g);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.it .m{flex:1}
+.it .m b{display:block;font-weight:600;overflow-wrap:anywhere}
+.it .m span{font-size:13px;color:var(--sub)}
+.it .a{font-weight:700;white-space:nowrap}
+.sm{min-height:44px;padding:0 10px;background:transparent;color:var(--sub);font-size:14px}
+.del{color:var(--red)}
+</style>
+<section class="card">
+  <div class="row" style="margin-bottom:10px"><h2 style="flex:1;margin:0">Records</h2></div>
+  <input id="q" type="search" placeholder="Search notes or categories" aria-label="Search">
+  <ul class="list" id="list"></ul>
+</section>
+
+<style>
+.tools{display:flex;gap:10px;flex-wrap:wrap}
+.tools button{flex:1 1 140px}
+#msg{font-size:14px;color:var(--sub);margin:10px 0 0;min-height:1.5em}
+#confirm{position:fixed;inset:auto 0 0 0;background:var(--bg);border-top:2px solid var(--red);padding:16px;display:none}
+#confirm.on{display:block}
+#confirm div{max-width:640px;margin:0 auto}
+</style>
+<section class="card">
+  <h2>Settings &amp; backup</h2>
+  <div class="form">
+    <div><label for="cur">Currency symbol</label><input id="cur" maxlength="4" value="₹"></div>
+    <div><label for="newcat">New category</label><input id="newcat" placeholder="e.g. Gym" maxlength="20"></div>
+  </div>
+  <div class="tools" style="margin-top:10px">
+    <button class="ghost" id="addcat">Add category</button>
+    <button class="ghost" id="csv">Export CSV</button>
+    <button class="ghost" id="copy">Copy CSV</button>
+  </div>
+  <p id="msg"></p>
+</section>
+</main>
+
+<div id="confirm" role="dialog" aria-label="Confirm delete"><div>
+  <p style="margin:0 0 10px">Delete this expense? This can't be undone.</p>
+  <div class="row"><button class="ghost" id="no" style="flex:1">Keep</button><button class="pri" id="yes" style="flex:1;background:var(--red)">Delete</button></div>
+</div></div>
+
+<script>
+{
+const $=s=>document.getElementById(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const DEF=['Food','Groceries','Transport','Rent','Bills','Shopping','Health','Fun','Other'];
+let items=[], editId=null, delId=null, db=null, path=null, cur=LS.get('curIN','₹'), cats=LS.get('cats',DEF), month=today().slice(0,7);
+$('cur').value=cur; $('date').value=today();
+const money=n=>cur+Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const say=t=>{$('msg').textContent=t};
+
+function fillCats(){$('cat').innerHTML=cats.map(c=>`<option>${esc(c)}</option>`).join('')}
+function fillMonths(){
+  const set=new Set(items.map(i=>i.date.slice(0,7)));set.add(today().slice(0,7));set.add(month);
+  const ms=[...set].sort().reverse();
+  $('month').innerHTML='<option value="all">All time</option>'+ms.map(m=>{const[y,mo]=m.split('-');return `<option value="${m}">${new Date(+y,+mo-1,1).toLocaleString(undefined,{month:'short',year:'numeric'})}</option>`}).join('');
+  $('month').value=month;
+}
+function render(){
+  fillMonths();
+  const inM=items.filter(i=>month==='all'||i.date.startsWith(month));
+  const tot=inM.reduce((s,i)=>s+i.amt,0);
+  $('total').textContent=money(tot);
+  $('sumline').textContent=inM.length?`${inM.length} expense${inM.length>1?'s':''} · biggest: ${money(Math.max(...inM.map(i=>i.amt)))}`:'No expenses yet for this period';
+  const by={};inM.forEach(i=>by[i.cat]=(by[i.cat]||0)+i.amt);
+  const rows=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+  $('bars').innerHTML=rows.length?rows.map(([c,v])=>`<div class="bar"><div class="l"><span>${esc(c)}</span><b>${esc(money(v))} · ${Math.round(v/tot*100)}%</b></div><div class="t"><i style="width:${v/rows[0][1]*100}%"></i></div></div>`).join(''):'<p class="empty">Add an expense to see your spending by category.</p>';
+  const q=$('q').value.trim().toLowerCase();
+  const shown=inM.filter(i=>!q||(i.note+' '+i.cat).toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts);
+  $('list').innerHTML=shown.length?shown.map(i=>`<li class="it"><div class="ic">${esc(i.cat[0]||'?')}</div><div class="m"><b>${esc(i.note||i.cat)}</b><span>${esc(i.cat)} · ${esc(new Date(i.date+'T00:00').toLocaleDateString(undefined,{day:'numeric',month:'short'}))}</span></div><div><div class="a">${esc(money(i.amt))}</div><button class="sm" data-e="${esc(i.id)}">Edit</button><button class="sm del" data-d="${esc(i.id)}">Delete</button></div></li>`).join(''):'<li class="empty" style="padding:12px 0">Nothing here.</li>';
+}
+
+async function put(it){
+  if(db){await db.doc(path+'/'+it.id).set(it)}
+  else{const i=items.findIndex(x=>x.id===it.id);i<0?items.push(it):items[i]=it;LS.set('items',items);render()}
+}
+async function remove(id){
+  if(db){await db.doc(path+'/'+id).delete()}
+  else{items=items.filter(x=>x.id!==id);LS.set('items',items);render()}
+}
+
+function resetForm(){editId=null;$('f').reset();$('date').value=today();$('ftitle').textContent='Add an expense';$('save').textContent='Save expense';$('cancel').hidden=true}
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const amt=parseFloat($('amt').value);if(!(amt>0)){say('Enter an amount above zero.');return}
+  const old=items.find(x=>x.id===editId);
+  const it={id:editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),amt:Math.round(amt*100)/100,date:$('date').value||today(),cat:$('cat').value,note:$('note').value.trim(),ts:old?old.ts:Date.now()};
+  try{await put(it);say(editId?'Expense updated.':'Expense saved.');month=it.date.slice(0,7);resetForm();render()}catch(err){say('Could not save — check your connection and try again.')}
+});
+$('cancel').onclick=resetForm;
+$('list').addEventListener('click',e=>{
+  const ed=e.target.dataset.e, d=e.target.dataset.d;
+  if(ed){const it=items.find(x=>x.id===ed);if(!it)return;editId=ed;$('amt').value=it.amt;$('date').value=it.date;if(!cats.includes(it.cat)){cats.push(it.cat);fillCats()}$('cat').value=it.cat;$('note').value=it.note;$('ftitle').textContent='Edit expense';$('save').textContent='Update expense';$('cancel').hidden=false;$('formcard').scrollIntoView({behavior:'smooth'})}
+  if(d){delId=d;$('confirm').classList.add('on');$('no').focus()}
+});
+$('no').onclick=()=>{delId=null;$('confirm').classList.remove('on')};
+$('yes').onclick=async()=>{const id=delId;$('confirm').classList.remove('on');delId=null;try{await remove(id);if(editId===id)resetForm();say('Expense deleted.')}catch(e){say('Could not delete — try again.')}};
+$('month').onchange=()=>{month=$('month').value;render()};
+$('q').oninput=render;
+$('cur').oninput=()=>{cur=$('cur').value||'₹';LS.set('curIN',cur);render()};
+$('addcat').onclick=()=>{const c=$('newcat').value.trim();if(!c)return;if(!cats.includes(c)){cats.push(c);LS.set('cats',cats);fillCats()}$('cat').value=c;$('newcat').value='';say(`Category "${c}" added.`)};
+
+const csv=()=>'Date,Category,Note,Amount\n'+[...items].sort((a,b)=>a.date.localeCompare(b.date)).map(i=>[i.date,i.cat,i.note,i.amt].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+let dl=null;
+$('csv').onclick=async()=>{if(!dl){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv()],{type:'text/csv'}));a.download='expenses-'+today()+'.csv';document.body.appendChild(a);a.click();a.remove();say('CSV downloaded.')}catch(e){say('Download failed — use Copy CSV instead.')}return}try{await dl.save({filename:'expenses-'+today()+'.csv',data:csv()});say('CSV saved.')}catch(e){say('Download cancelled.')}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(csv());say('CSV copied — paste it into Notes or Sheets.')}catch(e){say('Copy was blocked by your browser.')}};
+
+fillCats();
+items=LS.get('items',[]);render();
+
+(async()=>{
+  try{
+    const c=window.claude; if(!c||!c.use){say('Saved on this phone · works offline');return}
+    c.use('downloads').then(d=>{dl=d}).catch(()=>{});
+    const [d,u]=await Promise.all([c.use('db'),c.use('user')]);
+    if(!d||!u){say('Saving on this device only.');return}
+    const id=await u.id(); if(!id){say('Saving on this device only.');return}
+    db=d;path='data/users/'+id;
+    const local=LS.get('items',[]);
+    let first=true;
+    const timer=setTimeout(()=>{if(first)say('Still syncing…')},10000);
+    db.collection(path).onSnapshot(snap=>{
+      clearTimeout(timer);
+      items=snap.docs.map(s=>{const v=s.data();return {id:v.id||s.id,amt:+v.amt||0,date:String(v.date||today()),cat:String(v.cat||'Other'),note:String(v.note||''),ts:+v.ts||0}});
+      if(first&&!snap.metadata?.fromCache){first=false;
+        const have=new Set(items.map(i=>i.id));
+        const move=local.filter(i=>!have.has(i.id));
+        if(move.length){Promise.all(move.map(i=>db.doc(path+'/'+i.id).set(i))).then(()=>{LS.set('items',[]);say(`Moved ${move.length} record(s) to your account.`)}).catch(()=>{})}
+        else{LS.set('items',[]);say('Synced to your Claude account.')}
+      }
+      render();
+    },()=>{say('Sync error — records may be out of date.')});
+  }catch(e){say('Saving on this device only.')}
+})();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
