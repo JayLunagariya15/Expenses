@@ -293,8 +293,24 @@ const daysIn=m=>{const[y,mo]=m.split('-').map(Number);return new Date(y,mo,0).ge
 let tab='home',month=today().slice(0,7),fType='all',sType='exp',catTab='exp';
 const TABS=[['home','Home','M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'],['tx','Transactions','M4 6h16M4 12h16M4 18h10'],['stats','Stats','M5 20V10M12 20V4M19 20v-7'],['bud','Budgets','M12 3a9 9 0 1 0 9 9h-9z'],['more','More','M5 12h.01M12 12h.01M19 12h.01']];
 $('nav').innerHTML=TABS.map(([id,l,p])=>`<button data-t="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>${l}</button>`).join('');
-$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)});
-document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
+$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)nav(b.dataset.t)});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)nav(g.dataset.go)});
+/* back button: other tabs go back to Home, sheet closes first, Home asks twice before exit */
+function nav(t){if(t===tab)return;
+  if(t==='home'){history.back();return}
+  const st=history.state||{};
+  if(st.t&&st.t!=='home')history.replaceState({t},'');else history.pushState({t},'');
+  go(t)}
+let lastBack=0;
+addEventListener('popstate',e=>{
+  if($('sheet').classList.contains('on')){$('sheet').classList.remove('on');return}
+  const st=e.state||{};
+  if(st.root){
+    if(Date.now()-lastBack<2000){history.back();return}
+    lastBack=Date.now();history.pushState({t:'home'},'');
+    if(tab!=='home')go('home');
+    toast('Press back again to exit');return}
+  const t=st.t||'home';if(t!==tab)go(t)});
 function go(t){tab=t;document.querySelectorAll('section[data-tab]').forEach(s=>s.classList.toggle('on',s.dataset.tab===t));
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   $('title').textContent=TABS.find(x=>x[0]===t)[1];
@@ -472,8 +488,8 @@ function openSheet(t){
   $('fNote').value=t?t.note:'';$('fRep').value='';
   if(t){$('fAcc').value=t.acc;if(t.to)$('fTo').value=t.to;if(t.type!=='tr'&&!S.cats[t.type].includes(t.cat)){S.cats[t.type].push(t.cat);fillForm()}}
   $('fDel').style.display=t?'':'none';$('fRepWrap').style.display=t?'none':'';$('fErr').textContent='';
-  $('sheet').classList.add('on');if(!t)setTimeout(()=>$('fAmt').focus(),50)}
-const closeSheet=()=>$('sheet').classList.remove('on');
+  $('sheet').classList.add('on');history.pushState({...(history.state||{}),sheet:1},'');if(!t)setTimeout(()=>$('fAmt').focus(),50)}
+const closeSheet=()=>{$('sheet').classList.remove('on');if(history.state&&history.state.sheet)history.back()};
 $('fab').onclick=()=>openSheet(null);
 $('fCancel').onclick=closeSheet;
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
@@ -497,6 +513,7 @@ let tt;
 function toast(msg,withUndo){$('toastT').textContent=msg;$('toastB').hidden=!withUndo;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>{$('toast').classList.remove('on');undo=null},withUndo?6000:2200)}
 $('toastB').onclick=()=>{if(undo){S.tx.push(undo);undo=null;save();render();toast('Restored')}};
 
+history.replaceState({root:1},'');history.pushState({t:'home'},'');
 go('home');
 }
 </script>
