@@ -210,6 +210,7 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
     <div style="padding:8px 16px 0"><div class="seg" id="mCatType"></div></div>
     <div class="catg" id="mCats"></div>
     <div class="add" style="grid-template-columns:minmax(0,1fr) auto;padding-top:0"><input id="ncName" placeholder="New category" maxlength="20"><button class="pri" id="ncAdd">Add</button></div></div>
+  <div class="grp" id="mSyncG"><h4>Cloud sync</h4><div id="mSync"></div></div>
   <div class="grp"><h4>Backup &amp; restore</h4>
     <div class="it"><div class="ic"><svg class="i"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></div><div class="m">Back up to file<small id="mBackInfo"></small></div><button class="pri" id="bkJson">Back up</button></div>
     <div class="it"><div class="ic"><svg class="i"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></svg></div><div class="m">Restore from backup<small>Replaces data on this phone</small></div><button id="bkRestore">Restore</button></div>
@@ -290,6 +291,8 @@ input[type=number]{-moz-appearance:textfield}
 <script>
 {
 const DEMO=false;
+/* Paste your Firebase web config here (from Firebase console > Project settings > Your apps). Leave null for no cloud. */
+const FB_CONFIG={apiKey:"AIzaSyCwAagxeRNYkM-feSHM6DBPyM-wqhjMpiA",authDomain:"my-expenses-9293c.firebaseapp.com",projectId:"my-expenses-9293c",storageBucket:"my-expenses-9293c.firebasestorage.app",messagingSenderId:"1093867781606",appId:"1:1093867781606:web:0354fe86171f87ece36a27"};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -329,6 +332,8 @@ const P={
  plus:'<path d="M12 5v14M5 12h14"/>',
  grid:'<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
  up:'<path d="M6 15l6-6 6 6"/>',
+ cloud:'<path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.5 4.8 4.8 0 0 1 17.5 18z"/>',
+ google:'<path d="M20.5 12.2c0-.7-.1-1.3-.2-1.9H12v3.6h4.8a4.1 4.1 0 0 1-1.8 2.7v2.2h2.9c1.7-1.6 2.6-3.9 2.6-6.6z"/><path d="M12 21c2.4 0 4.5-.8 5.9-2.2L15 16.6c-.8.6-1.8.9-3 .9-2.3 0-4.3-1.6-5-3.7H4v2.3A9 9 0 0 0 12 21z"/><path d="M7 13.8a5.4 5.4 0 0 1 0-3.6V7.9H4a9 9 0 0 0 0 8.2z"/><path d="M12 6.6c1.3 0 2.5.5 3.4 1.3L18 5.4A9 9 0 0 0 4 7.9l3 2.3c.7-2.1 2.7-3.6 5-3.6z"/>',
  plane:'<path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
  care:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/>',
  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
@@ -381,11 +386,29 @@ function load(){
   s.catsV=2;
   if(DEMO&&!s.tx.length)demo(s);
   return s}
-const S=load();
-function save(){try{localStorage.setItem('em2',JSON.stringify(S))}catch(e){toast('Could not save — storage is full or blocked')}}
-save();
-let persisted=null;
-try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().then(p=>{persisted=p;if(tab==='more')renderMore()}).catch(()=>{})}catch(e){}
+/* ---------- storage: IndexedDB (falls back to localStorage) ---------- */
+const S={};
+const DB={db:null,map:new Map()};
+function idbOpen(){return new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('no idb'));const r=indexedDB.open('myexpenses',1);
+  r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('tx'))d.createObjectStore('tx',{keyPath:'id'});if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv')};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))})}
+function idbReadAll(d){return new Promise((res,rej)=>{const t=d.transaction(['tx','kv']),o={};
+  t.objectStore('tx').getAll().onsuccess=e=>o.tx=e.target.result;t.objectStore('kv').get('meta').onsuccess=e=>o.meta=e.target.result;
+  t.oncomplete=()=>res(o);t.onerror=()=>rej(t.error)})}
+let metaHash=null;
+function save(np){
+  const h=JSON.stringify([S.accs,S.cats,S.bud,S.rec,S.cur]);
+  if(h!==metaHash){if(metaHash!==null)S.mu=Date.now();metaHash=h}
+  if(!np)schedulePush();
+  if(!DB.db){try{localStorage.setItem('em2',JSON.stringify(S))}catch(e){toast('Could not save — storage is full or blocked')}return Promise.resolve()}
+  return new Promise(res=>{try{
+    const{tx,...meta}=S,t=DB.db.transaction(['tx','kv'],'readwrite'),st=t.objectStore('tx'),seen=new Set();
+    for(const x of tx){seen.add(x.id);const j=JSON.stringify(x);if(DB.map.get(x.id)!==j){st.put(x);DB.map.set(x.id,j)}}
+    for(const id of [...DB.map.keys()])if(!seen.has(id)){st.delete(id);DB.map.delete(id)}
+    t.objectStore('kv').put(meta,'meta');
+    t.oncomplete=()=>res(true);t.onerror=t.onabort=()=>{toast('Could not save — storage is full or blocked');res(false)};
+  }catch(e){toast('Could not save');res(false)}})}
+let persisted=null,usedMB=null;
 
 const fmt=(n,d=0)=>(n<0?'-':'')+S.cur+Math.abs(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
 const fmtS=n=>{const a=Math.abs(n);return a>=1e5?(n<0?'-':'')+S.cur+(a/1e5).toFixed(a>=1e6?0:1)+'L':a>=1e3?(n<0?'-':'')+S.cur+(a/1e3).toFixed(a>=1e4?0:1)+'k':fmt(n)};
@@ -401,9 +424,8 @@ function addPeriod(s,f){const d=parse(s);
   else{const day=d.getDate();const n=new Date(d.getFullYear()+(f==='y'?1:0),d.getMonth()+(f==='m'?1:0),1);n.setDate(Math.min(day,new Date(n.getFullYear(),n.getMonth()+1,0).getDate()));return dstr(n)}
   return dstr(d)}
 function runRecurring(){const t=today();let n=0;
-  S.rec.forEach(r=>{let g=0;while(r.next<=t&&g++<400){S.tx.push({id:uid(),type:r.type,amt:r.amt,date:r.next,cat:r.cat,acc:r.acc,to:r.to||'',note:r.note,ts:Date.now(),rec:r.id});r.next=addPeriod(r.next,r.freq);n++}});
+  S.rec.forEach(r=>{let g=0;while(r.next<=t&&g++<400){if(S.tx.some(x=>x.id==='r'+r.id+'_'+r.next)){r.next=addPeriod(r.next,r.freq);continue}S.tx.push({id:'r'+r.id+'_'+r.next,u:Date.now(),type:r.type,amt:r.amt,date:r.next,cat:r.cat,acc:r.acc,to:r.to||'',note:r.note,ts:Date.now(),rec:r.id});r.next=addPeriod(r.next,r.freq);n++}});
   if(n){save();setTimeout(()=>toast(`Added ${n} repeating transaction${n>1?'s':''}`),400)}}
-runRecurring();
 
 /* ---------- calc ---------- */
 function balance(id){const a=S.accs.find(x=>x.id===id);let b=a?+a.open||0:0;
@@ -465,8 +487,9 @@ function renderHome(){
   $('hInc').textContent=fmt(inc);$('hExp').textContent=fmt(exp);
   let al='';
   byCat(mt,'exp').map(([c,v])=>[c,v,+S.bud.cat[c]||0]).filter(x=>x[2]&&x[1]/x[2]>=.8).forEach(([c,v,l])=>{al+=`<div class="alert ${v>=l?'red':''}">${svg('warn')}<span class="sp">${v>=l?'Over budget on':'Close to budget on'} <b>${esc(c)}</b>: ${esc(fmt(v))} of ${esc(fmt(l))}</span></div>`});
-  if(S.tx.length&&Date.now()-(S.lastBackup||0)>7*864e5)al+=`<div class="alert info">${svg('save')}<span class="sp">${S.lastBackup?'Last backup was over a week ago.':'Back up your data so you never lose it.'}</span><button class="pri" id="hBk" style="min-height:36px">Back up</button></div>`;
-  $('hAlerts').innerHTML=al;const hb=$('hBk');if(hb)hb.onclick=backupJson;
+  if(FB_CONFIG&&fbReady&&!user&&!S.hideSyncHint)al+=`<div class="alert info">${svg('cloud')}<span class="sp">Sign in with Google to keep your data safe in the cloud and synced across phones.</span><button class="pri" id="hSign" style="min-height:36px">Sign in</button></div>`;
+  if(!(FB_CONFIG&&user)&&S.tx.length&&Date.now()-(S.lastBackup||0)>7*864e5)al+=`<div class="alert info">${svg('save')}<span class="sp">${S.lastBackup?'Last backup was over a week ago.':'Back up your data so you never lose it.'}</span><button class="pri" id="hBk" style="min-height:36px">Back up</button></div>`;
+  $('hAlerts').innerHTML=al;const hs=$('hSign');if(hs)hs.onclick=signIn;const hb=$('hBk');if(hb)hb.onclick=backupJson;
   const L=+S.bud.total||0;
   if(L){const p=exp/L*100,col=p>=100?'#d1435b':p>=80?'#d9822b':'#4b51c9';
     const dl=daysIn(month),left=month===today().slice(0,7)?dl-new Date().getDate()+1:0;
@@ -531,6 +554,7 @@ $('bTotalIn').addEventListener('change',()=>{S.bud.total=Math.max(0,+$('bTotalIn
 $('bCats').addEventListener('change',e=>{const c=e.target.dataset.c;if(c==null)return;const v=Math.max(0,+e.target.value||0);if(v)S.bud.cat[c]=v;else delete S.bud.cat[c];save();e.target.blur();renderBud();toast('Budget saved')});
 
 function renderMore(){
+  renderSync();
   $('mAccs').innerHTML=S.accs.map(a=>`<div class="it"><div class="ic">${svg(accIcon(a.name))}</div><div class="m">${esc(a.name)}<small>Balance ${esc(fmt(balance(a.id),2))}</small></div><input data-open="${esc(a.id)}" type="number" inputmode="decimal" value="${+a.open||0}" aria-label="${esc(a.name)} opening balance"><button class="x" data-delacc="${esc(a.id)}" aria-label="Delete ${esc(a.name)}">${svg('x')}</button></div>`).join('');
   const fq={d:'Daily',w:'Weekly',m:'Monthly',y:'Yearly'};
   $('mRec').innerHTML=S.rec.length?S.rec.map(r=>`<div class="it">${r.type==='tr'?`<div class="ic">${svg('tr')}</div>`:catIc(r.type,r.cat)}<div class="m">${esc(r.note||r.cat)}<small>${fq[r.freq]} · ${r.type==='inc'?'+':r.type==='exp'?'−':''}${esc(fmt(r.amt))} · next ${esc(relDay(r.next))}</small></div><button class="ghost" data-delrec="${esc(r.id)}" style="min-height:36px">Stop</button></div>`).join(''):'<div class="it"><span class="sub">None yet. Choose "Repeat" when adding a transaction.</span></div>';
@@ -538,7 +562,9 @@ function renderMore(){
   $('mCats').innerHTML=S.cats[catTab].map(c=>`<button data-delcat="${esc(c)}" aria-label="Remove ${esc(c)}">${catIc(catTab,c)}${esc(c)}${svg('x','width:14px;height:14px;color:var(--sub)')}</button>`).join('');
   if(document.activeElement!==$('mCur'))$('mCur').value=S.cur;
   $('mBackInfo').textContent=`${S.tx.length} transactions · last backup ${S.lastBackup?new Date(S.lastBackup).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'never'}`;
-  $('mPersist').textContent=persisted===true?'Protected — your phone won\'t clear it':persisted===false?'Not protected by the browser — back up regularly':'Saved on this phone';
+  const where=DB.db?'Database':'Basic storage';
+  $('mPersist').textContent=`${where}${usedMB!=null?' · '+usedMB+' used':''} · ${persisted===true?'protected':persisted===false?'not protected, back up regularly':'on this phone'}`;
+  try{navigator.storage.estimate().then(e=>{const u=e.usage||0,v=u<1048576?Math.max(1,Math.round(u/1024))+' KB':(u/1048576).toFixed(1)+' MB';if(v!==usedMB){usedMB=v;if(tab==='more')renderMore()}}).catch(()=>{})}catch(e){}
 }
 $('mCatType').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){catTab=b.dataset.k;renderMore()}});
 $('mCats').addEventListener('click',e=>{const b=e.target.closest('[data-delcat]');if(!b)return;const c=b.dataset.delcat;
@@ -554,11 +580,13 @@ $('mAccs').addEventListener('click',e=>{const b=e.target.closest('[data-delacc]'
   if(confirm('Delete this account?')){S.accs=S.accs.filter(a=>a.id!==id);save();renderMore()}});
 $('mRec').addEventListener('click',e=>{const b=e.target.closest('[data-delrec]');if(!b)return;if(confirm('Stop this repeating payment? Past entries stay.')){const id=b.dataset.delrec;S.rec=S.rec.filter(r=>r.id!==id);S.tx.forEach(t=>{if(t.rec===id)delete t.rec});save();renderMore()}});
 $('mCur').addEventListener('input',()=>{S.cur=$('mCur').value||'₹';save()});
-$('mWipe').onclick=()=>{if(!confirm('Delete ALL transactions, accounts and settings? This cannot be undone.'))return;if(!confirm('Are you sure? Back up first if unsure.'))return;try{localStorage.removeItem('em2');localStorage.removeItem('items')}catch(e){}location.reload()};
+$('mWipe').onclick=()=>{if(!confirm('Delete ALL transactions, accounts and settings? This cannot be undone.'))return;if(!confirm('Are you sure? Back up first if unsure.'))return;
+  try{['em2','items','cats'].forEach(k=>localStorage.removeItem(k))}catch(e){}
+  if(DB.db){DB.db.close();const r=indexedDB.deleteDatabase('myexpenses');r.onsuccess=r.onerror=r.onblocked=()=>location.reload()}else location.reload()};
 
 /* ---------- backup ---------- */
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
-function backupJson(){try{download('expenses-backup-'+today()+'.json',JSON.stringify(S,null,1),'application/json');S.lastBackup=Date.now();save();render();toast('Backup saved to Downloads')}catch(e){toast('Backup failed')}}
+function backupJson(){try{download('expenses-backup-'+today()+'.json',JSON.stringify({...S,sync:undefined,del:undefined},null,1),'application/json');S.lastBackup=Date.now();save();render();toast('Backup saved to Downloads')}catch(e){toast('Backup failed')}}
 const csv=()=>'Date,Type,Category,Account,To account,Note,Amount\n'+sortTx(S.tx).reverse().map(t=>[t.date,{exp:'Expense',inc:'Income',tr:'Transfer'}[t.type],t.type==='tr'?'':t.cat,accName(t.acc),t.type==='tr'?accName(t.to):'',t.note,t.amt].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
 $('bkJson').onclick=backupJson;
 $('bkCsv').onclick=()=>{try{download('expenses-'+today()+'.csv',csv(),'text/csv');toast('CSV saved to Downloads')}catch(e){toast('Export failed')}};
@@ -574,7 +602,7 @@ $('bkFile').onchange=()=>{const f=$('bkFile').files[0];if(!f)return;const r=new 
       rec:(d.rec||[]).map(x=>({id:String(x.id),type:x.type,amt:+x.amt,cat:String(x.cat||''),acc:String(x.acc||''),to:String(x.to||''),note:String(x.note||''),freq:x.freq,next:String(x.next)})).filter(x=>'dwmy'.includes(x.freq)&&ok(x.next)),
       cur:String(d.cur||'₹').slice(0,4),lastBackup:Date.now(),catsV:d.catsV||0};
     if(!clean.catsV)addDefaults(clean);
-    Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,clean);save();runRecurring();render();toast('Backup restored')}
+    const keep={sync:S.sync,del:S.del||{}};Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,clean,keep);const nw=Date.now();S.tx.forEach(x=>{x.u=nw;delete S.del[x.id]});S.mu=nw;save();runRecurring();render();toast('Backup restored')}
     catch(e){toast('That file is not a backup from this app')}$('bkFile').value=''};
   r.readAsText(f)};
 
@@ -618,22 +646,126 @@ $('f').addEventListener('submit',e=>{e.preventDefault();
   if(!(amt>0))return $('fErr').textContent='Enter an amount above zero.';
   if(formType==='tr'&&$('fAcc').value===$('fTo').value)return $('fErr').textContent='Choose two different accounts.';
   const date=$('fDate').value||today(),old=S.tx.find(x=>x.id===editId);
-  const t={id:editId||uid(),type:formType,amt,date,cat:formType==='tr'?'Transfer':formCat,acc:$('fAcc').value,to:formType==='tr'?$('fTo').value:'',note:$('fNote').value.trim(),ts:old?old.ts:Date.now(),...(old&&old.rec?{rec:old.rec}:{})};
+  const t={id:editId||uid(),u:Date.now(),type:formType,amt,date,cat:formType==='tr'?'Transfer':formCat,acc:$('fAcc').value,to:formType==='tr'?$('fTo').value:'',note:$('fNote').value.trim(),ts:old?old.ts:Date.now(),...(old&&old.rec?{rec:old.rec}:{})};
   if(old)Object.assign(old,t);else S.tx.push(t);
   const rep=$('fRep').value;
   if(!old&&rep){const r={id:uid(),type:t.type,amt,cat:t.cat,acc:t.acc,to:t.to,note:t.note,freq:rep,next:addPeriod(date,rep)};S.rec.push(r);t.rec=r.id}
   save();runRecurring();closeSheet();render();toast(old?'Transaction updated':'Transaction saved'+(rep?' · repeats':''))});
 let undo=null;
-$('fDel').onclick=()=>{const i=S.tx.findIndex(x=>x.id===editId);if(i<0)return;undo=S.tx.splice(i,1)[0];save();closeSheet();render();toast('Transaction deleted',true)};
+$('fDel').onclick=()=>{const i=S.tx.findIndex(x=>x.id===editId);if(i<0)return;undo=S.tx.splice(i,1)[0];(S.del=S.del||{})[undo.id]=Date.now();save();closeSheet();render();toast('Transaction deleted',true)};
 
 /* ---------- toast ---------- */
 let tt;
 function toast(m,u){$('toastT').textContent=m;$('toastB').hidden=!u;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>{$('toast').classList.remove('on');undo=null},u?6000:2200)}
-$('toastB').onclick=()=>{if(undo){S.tx.push(undo);undo=null;save();render();toast('Transaction restored')}};
+$('toastB').onclick=()=>{if(undo){undo.u=Date.now();if(S.del)delete S.del[undo.id];S.tx.push(undo);undo=null;save();render();toast('Transaction restored')}};
 
-try{history.replaceState({root:1},'');history.pushState({t:'home'},'')}catch(e){}
-go('home');
-{const sp=$('splash'),rm=matchMedia('(prefers-reduced-motion:reduce)').matches;setTimeout(()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),400)},rm?300:1350)}
+/* ---------- cloud sync (Firebase: Google sign-in + Firestore) ---------- */
+let fbReady=false,auth=null,fs=null,user=null,unsubs=[],pushTimer=null,pushing=false,syncMsg='';
+const FBV='10.12.2',FBU=n=>`https://www.gstatic.com/firebasejs/${FBV}/firebase-${n}-compat.js`;
+const loadJs=src=>new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=rej;document.head.appendChild(e)});
+const setMsg=m=>{syncMsg=m;const el=$('sySt');if(el)el.textContent=m};
+async function fbInit(){
+  if(!FB_CONFIG||fbReady)return;
+  try{
+    if(!window.firebase||!firebase.firestore){await loadJs(FBU('app'));await Promise.all([loadJs(FBU('auth')),loadJs(FBU('firestore'))])}
+    if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);
+    auth=firebase.auth();fs=firebase.firestore();fbReady=true;
+    auth.getRedirectResult().catch(e=>setMsg(fbErr(e)));
+    auth.onAuthStateChanged(u=>{user=u;stopSync();if(u)startSync();else setMsg('');render()});
+  }catch(e){setMsg(navigator.onLine?'Could not load cloud sync':'Offline — sync will start when you are online')}
+}
+addEventListener('online',()=>{if(!fbReady)fbInit();else schedulePush()});
+const fbErr=e=>({'auth/popup-closed-by-user':'Sign-in cancelled','auth/unauthorized-domain':'This site is not on the Firebase authorized domains list','auth/network-request-failed':'No internet connection','permission-denied':'Firebase rules are blocking access'}[e&&e.code]||(e&&e.message)||'Something went wrong');
+function signIn(){
+  if(!fbReady){toast('Cloud sync is still loading');fbInit();return}
+  const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+  auth.signInWithPopup(p).catch(e=>{if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/cancelled-popup-request'].includes(e.code))auth.signInWithRedirect(p);else{setMsg(fbErr(e));toast(fbErr(e))}})}
+function signOutCloud(){if(!auth)return;if(!confirm('Sign out? Your data stays on this phone and in the cloud.'))return;auth.signOut()}
+function stopSync(){unsubs.forEach(f=>{try{f()}catch(e){}});unsubs=[]}
+const userRef=()=>fs.collection('users').doc(user.uid);
+const clean=o=>JSON.parse(JSON.stringify(o));
+function mergeTx(d){
+  const id=String(d.id||'');if(!id)return false;
+  const ru=+d.u||0,i=S.tx.findIndex(x=>x.id===id),loc=i>=0?S.tx[i]:null;S.del=S.del||{};
+  if(d.del){if(loc&&(+loc.u||0)>ru)return false;if(loc)S.tx.splice(i,1);if((S.del[id]||0)<ru)S.del[id]=ru;return !!loc}
+  if((S.del[id]||0)>=ru)return false;
+  if(loc&&(+loc.u||0)>=ru)return false;
+  const t={id,u:ru,type:d.type,amt:+d.amt,date:String(d.date),cat:String(d.cat||''),acc:String(d.acc||''),to:String(d.to||''),note:String(d.note||''),ts:+d.ts||0};
+  if(d.rec)t.rec=String(d.rec);
+  if(!['exp','inc','tr'].includes(t.type)||!(t.amt>0))return false;
+  if(t.type!=='tr'&&!S.cats[t.type].includes(t.cat))S.cats[t.type].push(t.cat);
+  if(loc)S.tx[i]=t;else S.tx.push(t);return true}
+function applyMeta(m,union){
+  const A=x=>Array.isArray(x)?x:[];
+  if(union){
+    A(m.accs).forEach(a=>{if(!S.accs.some(b=>b.id===a.id))S.accs.push(a)});
+    ['exp','inc'].forEach(k=>A(m.cats&&m.cats[k]).forEach(c=>{if(!S.cats[k].includes(c)){const o=S.cats[k].indexOf('Other');o<0?S.cats[k].push(c):S.cats[k].splice(o,0,c)}}));
+    A(m.rec).forEach(r=>{if(!S.rec.some(b=>b.id===r.id))S.rec.push(r)});
+    if(m.bud&&+m.bud.total&&!+S.bud.total)S.bud.total=+m.bud.total;
+    if(m.bud&&m.bud.cat)Object.entries(m.bud.cat).forEach(([k,v])=>{if(!S.bud.cat[k])S.bud.cat[k]=+v});
+  }else{
+    if(m.accs)S.accs=A(m.accs);if(m.cats)S.cats={exp:A(m.cats.exp),inc:A(m.cats.inc)};if(m.bud)S.bud={total:+m.bud.total||0,cat:m.bud.cat||{}};if(m.rec)S.rec=A(m.rec);if(m.cur)S.cur=String(m.cur);
+    S.mu=+m.u||0;metaHash=JSON.stringify([S.accs,S.cats,S.bud,S.rec,S.cur]);
+  }}
+async function startSync(){
+  const me=user;
+  if(!S.sync||S.sync.uid!==me.uid)S.sync={uid:me.uid,lastPush:0,lastPull:0};
+  setMsg('Syncing…');
+  try{
+    const metaRef=userRef().collection('meta').doc('state');
+    if(!S.sync.lastPush){const d=await metaRef.get();if(d.exists){applyMeta(d.data(),true);S.mu=Date.now()}}
+    if(user!==me)return;
+    unsubs.push(metaRef.onSnapshot(d=>{if(!d.exists||d.metadata.hasPendingWrites)return;const m=d.data();if((+m.u||0)>(+S.mu||0)){applyMeta(m,false);save();render()}},e=>setMsg(fbErr(e))));
+    const since=firebase.firestore.Timestamp.fromMillis(S.sync.lastPull||0);
+    unsubs.push(userRef().collection('tx').where('su','>',since).onSnapshot(snap=>{
+      let ch=false,mx=S.sync.lastPull||0;
+      snap.docChanges().forEach(c=>{if(c.type==='removed')return;const d=c.doc.data();if(!d.su)return;mx=Math.max(mx,d.su.toMillis());if(mergeTx(d))ch=true});
+      S.sync.lastPull=mx;if(ch){runRecurring();render()}save(!ch);
+      if(!snap.metadata.hasPendingWrites)setMsg('Synced · '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}));
+    },e=>setMsg(fbErr(e))));
+    pushNow();
+  }catch(e){setMsg(fbErr(e))}}
+function schedulePush(){if(!user||!fs)return;clearTimeout(pushTimer);pushTimer=setTimeout(pushNow,800)}
+async function pushNow(){
+  if(!user||!fs||!S.sync)return;if(pushing){schedulePush();return}
+  pushing=true;const since=S.sync.lastPush||0,start=Date.now(),ST=firebase.firestore.FieldValue.serverTimestamp(),base=userRef(),ops=[];
+  S.tx.forEach(t=>{const u=+t.u||+t.ts||1;if(u>since)ops.push([base.collection('tx').doc(t.id),{...clean(t),u,su:ST}])});
+  Object.entries(S.del||{}).forEach(([id,u])=>{if(u>since)ops.push([base.collection('tx').doc(id),{id,del:true,u,su:ST}])});
+  if(!S.mu)S.mu=start;
+  if(S.mu>since)ops.push([base.collection('meta').doc('state'),{...clean({accs:S.accs,cats:S.cats,bud:S.bud,rec:S.rec,cur:S.cur}),u:S.mu,su:ST}]);
+  try{
+    for(let i=0;i<ops.length;i+=400){const b=fs.batch();ops.slice(i,i+400).forEach(([r,d])=>b.set(r,d));await b.commit()}
+    S.sync.lastPush=start-1;
+    if(ops.length)setMsg('Synced · '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}));
+    await save(true);
+  }catch(e){setMsg(navigator.onLine?fbErr(e):'Offline — changes will sync when you are online')}
+  pushing=false}
+function renderSync(){
+  const el=$('mSync');if(!el)return;
+  if(!FB_CONFIG){$('mSyncG').style.display='none';return}
+  if(!fbReady){el.innerHTML=`<div class="it"><div class="ic">${svg('cloud')}</div><div class="m">Cloud sync<small id="sySt">${esc(syncMsg||'Loading…')}</small></div></div>`;return}
+  if(!user){el.innerHTML=`<div class="it"><div class="ic">${svg('cloud')}</div><div class="m">Back up to the cloud<small id="sySt">${esc(syncMsg||'Sign in once to sync across your phones')}</small></div></div><div style="padding:0 16px 14px"><button class="pri" id="sySign" style="width:100%;display:flex;gap:8px;align-items:center;justify-content:center">${svg('google')}Sign in with Google</button></div>`;$('sySign').onclick=signIn;return}
+  el.innerHTML=`<div class="it"><div class="ic">${svg('cloud')}</div><div class="m">${esc(user.email||user.displayName||'Signed in')}<small id="sySt">${esc(syncMsg||'Syncing…')}</small></div><button id="syNow">Sync</button></div><div class="it"><div class="m">Sign out<small>Data stays on this phone and in the cloud</small></div><button class="ghost" id="syOut">Sign out</button></div>`;
+  $('syNow').onclick=()=>{setMsg('Syncing…');S.sync.lastPush=0;pushNow()};$('syOut').onclick=signOutCloud}
+
+/* ---------- start ---------- */
+(async()=>{
+  const t0=Date.now();let fromIdb=false;
+  try{DB.db=await idbOpen();const r=await idbReadAll(DB.db);
+    if(r.meta&&r.meta.v===2){Object.assign(S,r.meta,{tx:r.tx||[]});S.tx.forEach(x=>DB.map.set(x.id,JSON.stringify(x)));fromIdb=true}
+  }catch(e){DB.db=null}
+  if(!fromIdb)Object.assign(S,load());
+  if(!S.catsV)addDefaults(S);
+  const ok=await save();
+  if(DB.db&&!fromIdb&&ok){try{['em2','items','cats'].forEach(k=>localStorage.removeItem(k))}catch(e){}}
+  runRecurring();
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().then(p=>{persisted=p;if(tab==='more')renderMore()}).catch(()=>{})}catch(e){}
+  try{history.replaceState({root:1},'');history.pushState({t:'home'},'')}catch(e){}
+  go('home');
+  fbInit();
+  const sp=$('splash'),rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  setTimeout(()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),400)},Math.max(rm?200:1350-(Date.now()-t0),150));
+})();
 }
 </script>
 <script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
