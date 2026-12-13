@@ -34,6 +34,17 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 </style>
 </head>
 <body>
+<style>
+#splash{position:fixed;inset:0;z-index:100;background:#1b1e52;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:0 13%;transition:opacity .35s ease}
+#splash.out{opacity:0;pointer-events:none}
+#splash .wm{font-size:44px;font-weight:800;line-height:1;letter-spacing:-.03em}
+#splash .wm span{display:block}#splash .wm b{color:#8f95ff}
+#splash .ld{width:100%;max-width:420px;height:4px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:26px;overflow:hidden}
+#splash .ld i{display:block;height:100%;width:0;background:#8f95ff;border-radius:2px;animation:ld 1.2s .05s ease-in-out forwards}
+@keyframes ld{to{width:100%}}
+#splash small{position:absolute;bottom:calc(7% + env(safe-area-inset-bottom));left:13%;font-size:12px;color:#9ea2d8}
+</style>
+<div id="splash" aria-hidden="true"><div class="wm"><span>My</span><span>expenses<b>.</b></span></div><div class="ld"><i></i></div><small>Your data stays on this phone</small></div>
 
 <style>
 .top{background:var(--ind);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 18px 18px;position:sticky;top:0;z-index:5}
@@ -622,6 +633,7 @@ $('toastB').onclick=()=>{if(undo){S.tx.push(undo);undo=null;save();render();toas
 
 try{history.replaceState({root:1},'');history.pushState({t:'home'},'')}catch(e){}
 go('home');
+{const sp=$('splash'),rm=matchMedia('(prefers-reduced-motion:reduce)').matches;setTimeout(()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),400)},rm?300:1350)}
 }
 </script>
 <script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
