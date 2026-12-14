@@ -349,7 +349,7 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
     </div>
     <div class="ml">
       <div class="r"><span data-icon="moon"></span><span style="flex:1">Appearance</span><div class="seg" id="mTheme" style="min-width:0;flex:0 1 190px"></div></div>
-      <div class="r"><span data-icon="cur"></span><span style="flex:1">Currency</span><input id="mCur" maxlength="4" style="width:64px;min-height:38px;text-align:center"></div>
+      <div class="r" style="flex-wrap:wrap"><span data-icon="cur"></span><span style="flex:1">Currency</span><select id="mCurSel" aria-label="Currency" style="width:auto;max-width:62%;min-height:40px;font-size:14px"></select><input id="mCur" maxlength="5" placeholder="Symbol" aria-label="Custom currency symbol" style="width:76px;min-height:38px;text-align:center;display:none"><small class="sub" style="flex-basis:100%;padding-left:32px;font-weight:500">Changes how amounts are shown. It does not convert them.</small></div>
       <button class="r" data-mp-go="privacy"><span data-icon="shield"></span><span style="flex:1">Privacy and account</span><span class="v">›</span></button>
     </div>
     <p class="sub" style="text-align:center;margin:18px 0" id="mFoot">My expenses</p>
@@ -479,7 +479,7 @@ input[type=number]{-moz-appearance:textfield}
 <script>
 {
 const DEMO=false;
-const APP_VER='3.6 Saffron · 14 Dec 2026';
+const APP_VER='3.7 Saffron · 14 Dec 2026';
 /* Paste your Firebase web config here (from Firebase console > Project settings > Your apps). Leave null for no cloud. */
 const FB_CONFIG={apiKey:"AIzaSyCwAagxeRNYkM-feSHM6DBPyM-wqhjMpiA",authDomain:"my-expenses-9293c.firebaseapp.com",projectId:"my-expenses-9293c",storageBucket:"my-expenses-9293c.firebasestorage.app",messagingSenderId:"1093867781606",appId:"1:1093867781606:web:0354fe86171f87ece36a27"};
 const $=id=>document.getElementById(id);
@@ -575,7 +575,7 @@ function addDefaults(s){
   const mr='Maturity / Redemption';if(s.cats.inc.includes(mr)&&!(s.tx||[]).some(t=>t.cat===mr))s.cats.inc=s.cats.inc.filter(c=>c!==mr);
   s.catsV=4}
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
-function fresh(){return{v:2,tx:[],accs:[{id:'cash',name:'Cash',open:0},{id:'bank',name:'Bank',open:0},{id:'card',name:'Card',open:0}],cats:{inv:[...DEFINV],exp:[...DEFEXP],inc:[...DEFINC]},bud:{total:0,cat:{}},rec:[],cur:lsGet('curIN','₹'),lastBackup:0}}
+function fresh(){return{curCode:'INR',v:2,tx:[],accs:[{id:'cash',name:'Cash',open:0},{id:'bank',name:'Bank',open:0},{id:'card',name:'Card',open:0}],cats:{inv:[...DEFINV],exp:[...DEFEXP],inc:[...DEFINC]},bud:{total:0,cat:{}},rec:[],cur:lsGet('curIN','₹'),lastBackup:0}}
 function demo(s){
   const t=new Date(),ago=(m,d)=>dstr(new Date(t.getFullYear(),t.getMonth()-m,Math.min(d,m?28:t.getDate())));
   s.accs=[{id:'cash',name:'Cash',open:9000},{id:'bank',name:'Bank',open:6000},{id:'card',name:'Card',open:8000},{id:'upi',name:'UPI',open:9000}];
@@ -612,7 +612,7 @@ function idbReadAll(d){return new Promise((res,rej)=>{const t=d.transaction(['tx
   t.oncomplete=()=>res(o);t.onerror=()=>rej(t.error)})}
 let metaHash=null;
 function save(np){
-  const h=JSON.stringify([S.accs,S.cats,S.bud,S.rec,S.cur,S.pins,S.ccol]);
+  const h=JSON.stringify([S.accs,S.cats,S.bud,S.rec,S.cur,S.curCode,S.pins,S.ccol]);
   if(h!==metaHash){if(metaHash!==null)S.mu=Date.now();metaHash=h}
   if(!np)schedulePush();
   if(!DB.db){try{localStorage.setItem('em2',JSON.stringify(S))}catch(e){toast('Could not save — storage is full or blocked')}return Promise.resolve()}
@@ -625,8 +625,16 @@ function save(np){
   }catch(e){toast('Could not save');res(false)}})}
 let persisted=null,usedMB=null;
 
-const fmt=(n,d=0)=>(n<0?'−':'')+S.cur+Math.abs(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
-const fmtS=n=>{const a=Math.abs(n);if(a>=1e7)return(n<0?'−':'')+S.cur+(a/1e7).toFixed(a>=1e9?0:1)+'Cr';return a>=1e5?(n<0?'−':'')+S.cur+(a/1e5).toFixed(a>=1e6?0:1)+'L':a>=1e3?(n<0?'−':'')+S.cur+(a/1e3).toFixed(a>=1e4?0:1)+'k':fmt(n)};
+const CURS=[['IN','India','INR','₹','en-IN'],['AU','Australia','AUD','A$','en-AU'],['US','United States','USD','$','en-US'],['GB','United Kingdom','GBP','£','en-GB'],['EU','Eurozone','EUR','€','en-IE'],['CA','Canada','CAD','C$','en-CA'],['NZ','New Zealand','NZD','NZ$','en-NZ'],['SG','Singapore','SGD','S$','en-SG'],['AE','UAE','AED','AED','en-AE'],['SA','Saudi Arabia','SAR','SAR','en-SA'],['QA','Qatar','QAR','QAR','en-QA'],['KW','Kuwait','KWD','KWD','en-KW'],['OM','Oman','OMR','OMR','en-OM'],['BH','Bahrain','BHD','BHD','en-BH'],['NP','Nepal','NPR','Rs','en-NP'],['LK','Sri Lanka','LKR','Rs','en-LK'],['BD','Bangladesh','BDT','৳','en-BD'],['PK','Pakistan','PKR','Rs','en-PK'],['JP','Japan','JPY','¥','ja-JP'],['CN','China','CNY','¥','zh-CN'],['HK','Hong Kong','HKD','HK$','en-HK'],['KR','South Korea','KRW','₩','ko-KR'],['TH','Thailand','THB','฿','th-TH'],['MY','Malaysia','MYR','RM','en-MY'],['ID','Indonesia','IDR','Rp','id-ID'],['PH','Philippines','PHP','₱','en-PH'],['VN','Vietnam','VND','₫','vi-VN'],['ZA','South Africa','ZAR','R','en-ZA'],['NG','Nigeria','NGN','₦','en-NG'],['KE','Kenya','KES','KSh','en-KE'],['EG','Egypt','EGP','E£','en-EG'],['CH','Switzerland','CHF','CHF','de-CH'],['SE','Sweden','SEK','kr','sv-SE'],['NO','Norway','NOK','kr','nb-NO'],['DK','Denmark','DKK','kr','da-DK'],['RU','Russia','RUB','₽','ru-RU'],['TR','Turkey','TRY','₺','tr-TR'],['IL','Israel','ILS','₪','he-IL'],['BR','Brazil','BRL','R$','pt-BR'],['MX','Mexico','MXN','MX$','es-MX']];
+const ZDEC=new Set(['JPY','KRW','VND','IDR']);
+const flag=cc=>cc==='EU'?'🇪🇺':String.fromCodePoint(...[...cc].map(c=>127397+c.charCodeAt(0)));
+const curLoc=()=>{const c=CURS.find(x=>x[2]===S.curCode);return c?c[4]:'en-IN'};
+const symSp=()=>/[A-Za-z]$/.test(S.cur)?S.cur+'\u00a0':S.cur;
+const fmt=(n,d=0)=>{if(ZDEC.has(S.curCode))d=0;return(n<0?'−':'')+symSp()+Math.abs(n).toLocaleString(curLoc(),{minimumFractionDigits:d,maximumFractionDigits:d})};
+const fmtS=n=>{const a=Math.abs(n),sg=n<0?'−':'',y=symSp(),f=(v,dd)=>v.toFixed(dd).replace(/\.0$/,'');
+  if(curLoc()==='en-IN'){if(a>=1e7)return sg+y+f(a/1e7,a>=1e9?0:1)+'Cr';if(a>=1e5)return sg+y+f(a/1e5,a>=1e6?0:1)+'L'}
+  else{if(a>=1e9)return sg+y+f(a/1e9,1)+'B';if(a>=1e6)return sg+y+f(a/1e6,1)+'M'}
+  if(a>=1e3)return sg+y+f(a/1e3,a>=1e4?0:1)+'k';return fmt(n)};
 const fmtFit=(x,d=0)=>Math.abs(x)>=1e7?fmtS(x):fmt(x,d);
 const accName=id=>(S.accs.find(a=>a.id===id)||{name:'Deleted'}).name;
 const catIdx=(type,c)=>{const k=ck(type);const o=S.ccol&&S.ccol[k+':'+c];if(o!=null)return +o;const l=S.cats[k]||[];let i=l.indexOf(c);if(i<0){i=0;for(const ch of String(c))i+=ch.charCodeAt(0)}return i+(k==='inc'?2:k==='inv'?6:0)};
@@ -938,7 +946,11 @@ function renderMore(){
    $('mtBak').textContent=S.lastBackup?'Last saved '+new Date(S.lastBackup).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'Never backed up';
    $('mtSync').style.display=FB_CONFIG?'':'none';
    $('mtSyncT').textContent=user?(user.email||'Signed in'):'Cloud sync';$('mtSyncS').textContent=user?(syncMsg||'Synced'):'Sign in to keep your data safe and synced';}
+  if(!$('mCurSel').options.length)$('mCurSel').innerHTML=CURS.map(([cc,n,code,sym])=>`<option value="${code}">${flag(cc)} ${esc(n)} · ${esc(sym)} ${code}</option>`).join('')+'<option value="">✏️ Other (type a symbol)</option>';
+  $('mCurSel').value=CURS.some(c=>c[2]===S.curCode)?S.curCode:'';
+  $('mCur').style.display=$('mCurSel').value?'none':'';
   if(document.activeElement!==$('mCur'))$('mCur').value=S.cur;
+  $('naOpen').placeholder='Opening '+S.cur;
   $('mBackInfo').textContent=`${S.tx.length} transactions · last backup ${S.lastBackup?new Date(S.lastBackup).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'never'}`;
   const where=DB.db?'Database':'Basic storage';
   $('mPersist').textContent=`${where}${usedMB!=null?' · '+usedMB+' used':''} · ${persisted===true?'protected':persisted===false?'not protected, back up regularly':'on this phone'}`;
@@ -985,7 +997,9 @@ $('mAccs').addEventListener('click',async e=>{const b=e.target.closest('[data-de
   if(S.accs.length<=1)return toast('Keep at least one account');
   if(await ask({title:'Delete this account?',msg:'It has no transactions, so nothing else changes.',ok:'Delete',danger:true,icon:'x'})){S.accs=S.accs.filter(a=>a.id!==id);save();renderMore()}});
 $('mRec').addEventListener('click',async e=>{const b=e.target.closest('[data-delrec]');if(!b)return;if(await ask({title:'Stop this repeating payment?',msg:'Entries already added stay in your records.',ok:'Stop',danger:true,icon:'refund'})){const id=b.dataset.delrec;S.rec=S.rec.filter(r=>r.id!==id);S.tx.forEach(t=>{if(t.rec===id)delete t.rec});save();renderMore()}});
-$('mCur').addEventListener('input',()=>{S.cur=$('mCur').value||'₹';save()});
+$('mCur').addEventListener('input',()=>{S.cur=$('mCur').value.trim()||'₹';S.curCode='';save()});
+$('mCur').addEventListener('change',()=>render());
+$('mCurSel').addEventListener('change',()=>{const v=$('mCurSel').value,c=CURS.find(x=>x[2]===v);if(c){S.cur=c[3];S.curCode=c[2];save();renderMore();toast(`Currency set to ${c[1]} (${c[2]})`)}else{S.curCode='';$('mCur').style.display='';$('mCur').focus();save()}});
 $('mWipe').onclick=wipeAll;
 async function wipeAll(){
   const cloud=!!(user&&fs);
@@ -998,7 +1012,7 @@ async function wipeAll(){
   }
   S.del=S.del||{};ids.forEach(id=>{S.del[id]=now});
   const f=fresh();S.tx=[];S.accs=f.accs;S.cats=f.cats;S.bud=f.bud;S.rec=[];
-  metaHash=JSON.stringify([S.accs,S.cats,S.bud,S.rec,S.cur,S.pins,S.ccol]);S.mu=now;
+  metaHash=JSON.stringify([S.accs,S.cats,S.bud,S.rec,S.cur,S.curCode,S.pins,S.ccol]);S.mu=now;
   await save(true);
   if(cloud)await syncNow();
   if(tab!=='home')go('home');else render();
@@ -1020,7 +1034,7 @@ $('bkFile').onchange=()=>{const f=$('bkFile').files[0];if(!f)return;const r=new 
       cats:{exp:(d.cats&&d.cats.exp||DEFEXP).map(String),inc:(d.cats&&d.cats.inc||DEFINC).map(String),inv:(d.cats&&d.cats.inv||DEFINV).map(String)},
       bud:{total:+(d.bud&&d.bud.total)||0,cat:Object.fromEntries(Object.entries(d.bud&&d.bud.cat||{}).map(([k,v])=>[String(k),+v||0]))},
       rec:(d.rec||[]).map(x=>({id:String(x.id),type:x.type,amt:+x.amt,cat:String(x.cat||''),acc:String(x.acc||''),to:String(x.to||''),note:String(x.note||''),freq:x.freq,next:String(x.next)})).filter(x=>'dwmy'.includes(x.freq)&&ok(x.next)),
-      cur:String(d.cur||'₹').slice(0,4),lastBackup:Date.now(),catsV:d.catsV||0,ccol:d.ccol&&typeof d.ccol==='object'?Object.fromEntries(Object.entries(d.ccol).map(([k,v])=>[String(k),+v||0])):{},pins:d.pins&&typeof d.pins==='object'?Object.fromEntries(['exp','inc','inv'].map(k=>[k,(Array.isArray(d.pins[k])?d.pins[k]:[]).map(String)])):{}};
+      cur:String(d.cur||'₹').slice(0,5),curCode:String(d.curCode||(d.cur==='₹'||!d.cur?'INR':'')),lastBackup:Date.now(),catsV:d.catsV||0,ccol:d.ccol&&typeof d.ccol==='object'?Object.fromEntries(Object.entries(d.ccol).map(([k,v])=>[String(k),+v||0])):{},pins:d.pins&&typeof d.pins==='object'?Object.fromEntries(['exp','inc','inv'].map(k=>[k,(Array.isArray(d.pins[k])?d.pins[k]:[]).map(String)])):{}};
     if((clean.catsV||0)<4)addDefaults(clean);
     const keep={sync:S.sync,del:S.del||{}};Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,clean,keep);const nw=Date.now();S.tx.forEach(x=>{x.u=nw;delete S.del[x.id]});S.mu=nw;save();runRecurring();render();toast('Backup restored')}
     catch(e){toast('That file is not a backup from this app')}$('bkFile').value=''};
@@ -1165,8 +1179,8 @@ function applyMeta(m,union){
     if(m.bud&&+m.bud.total&&!+S.bud.total)S.bud.total=+m.bud.total;
     if(m.bud&&m.bud.cat)Object.entries(m.bud.cat).forEach(([k,v])=>{if(!S.bud.cat[k])S.bud.cat[k]=+v});
   }else{
-    if(m.accs)S.accs=A(m.accs);if(m.cats)S.cats={exp:A(m.cats.exp),inc:A(m.cats.inc),inv:A(m.cats.inv).length?A(m.cats.inv):(S.cats.inv||[...DEFINV])};if(m.bud)S.bud={total:+m.bud.total||0,cat:m.bud.cat||{}};if(m.rec)S.rec=A(m.rec);if(m.cur)S.cur=String(m.cur);if(m.pins)S.pins=m.pins;if(m.ccol)S.ccol=m.ccol;
-    S.mu=+m.u||0;metaHash=JSON.stringify([S.accs,S.cats,S.bud,S.rec,S.cur,S.pins,S.ccol]);
+    if(m.accs)S.accs=A(m.accs);if(m.cats)S.cats={exp:A(m.cats.exp),inc:A(m.cats.inc),inv:A(m.cats.inv).length?A(m.cats.inv):(S.cats.inv||[...DEFINV])};if(m.bud)S.bud={total:+m.bud.total||0,cat:m.bud.cat||{}};if(m.rec)S.rec=A(m.rec);if(m.cur)S.cur=String(m.cur);if(m.curCode!=null)S.curCode=String(m.curCode);if(m.pins)S.pins=m.pins;if(m.ccol)S.ccol=m.ccol;
+    S.mu=+m.u||0;metaHash=JSON.stringify([S.accs,S.cats,S.bud,S.rec,S.cur,S.curCode,S.pins,S.ccol]);
   }}
 /* one sync pass: pull meta, pull changed transactions, push local changes. No live listeners. */
 let syncing=false,again=false;
@@ -1194,7 +1208,7 @@ async function pushOps(base){
   S.tx.forEach(t=>{const u=+t.u||+t.ts||1;if(u>since)ops.push([base.collection('tx').doc(t.id),{...clean(t),u,su:ST}])});
   Object.entries(S.del||{}).forEach(([id,u])=>{if(u>since)ops.push([base.collection('tx').doc(id),{id,del:true,u,su:ST}])});
   if(!S.mu)S.mu=start;
-  if(S.mu>since)ops.push([base.collection('meta').doc('state'),{...clean({accs:S.accs,cats:S.cats,bud:S.bud,rec:S.rec,cur:S.cur,pins:S.pins||{},ccol:S.ccol||{}}),u:S.mu,su:ST}]);
+  if(S.mu>since)ops.push([base.collection('meta').doc('state'),{...clean({accs:S.accs,cats:S.cats,bud:S.bud,rec:S.rec,cur:S.cur,curCode:S.curCode||'',pins:S.pins||{},ccol:S.ccol||{}}),u:S.mu,su:ST}]);
   for(let i=0;i<ops.length;i+=400){const b=fs.batch();ops.slice(i,i+400).forEach(([r,d])=>b.set(r,d));await b.commit()}
   S.sync.lastPush=start-1}
 let pushTimer=null;
@@ -1219,6 +1233,7 @@ function renderSync(){
   }catch(e){DB.db=null}
   if(!fromIdb)Object.assign(S,load());
   if((S.catsV||0)<4)addDefaults(S);
+  if(S.curCode==null){const c=CURS.find(x=>x[3]===S.cur);S.curCode=S.cur==='₹'?'INR':c?c[2]:''}
   const ok=await save();
   if(DB.db&&!fromIdb&&ok){try{['em2','items','cats'].forEach(k=>localStorage.removeItem(k))}catch(e){}}
   runRecurring();
