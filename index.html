@@ -6,21 +6,21 @@
 <title>My expenses</title>
 <meta name="claude:search" content="A personal expense manager app in a polished indigo finance style. Track expenses, income and transfers across accounts, set monthly and category budgets, see category donut charts, monthly trends and insights, set repeating payments, and back up or restore data. Works like a banking or money manager app on a phone.">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#262a6b">
+<meta name="theme-color" content="#f6f7fb">
 <script>(()=>{let m='system';try{m=localStorage.getItem('emTheme')||(window.DEMO_DARK?'dark':'system')}catch(e){}
 const d=m==='dark'||(m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.mode=d?'dark':'light'})()</script>
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--seg:#e7e9f3;--soft2:#c9ccf3;--dbg:#fdecef;--dtx:#9b2238;--wbg:#fff4e8;--wtx:#8a4b0f;--itx:#262a6b;--spent:#f0a0ae;--bg:#f5f6fa;--card:#fff;--ink:#191c2c;--sub:#6a6f86;--line:#eceef5;--ind:#262a6b;--acc:#4b51c9;--accs:#eceefe;--up:#16855b;--dn:#d1435b;--warn:#d9822b}
+:root{color-scheme:light;--seg:#e9ebf2;--soft2:#ffd49a;--dbg:#ffe8e1;--dtx:#9e2f16;--wbg:#fff1dc;--wtx:#8a4f00;--itx:#1d2233;--spent:#f4a28c;--bg:#f6f7fb;--card:#fff;--ink:#1d2233;--sub:#6a7086;--line:#eceef4;--ind:#1d2233;--acc:#f08c00;--accs:#fff1dc;--onacc:#1d2233;--up:#138a5b;--dn:#d9412b;--warn:#e0890b;--navbg:#1d2233;--navtx:#8f95ad}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-:root[data-mode=dark]{color-scheme:dark;--bg:#0e1022;--card:#181b31;--ink:#e9ebf8;--sub:#9a9fc0;--line:#272b48;--ind:#1b1e4f;--acc:#7c82ff;--accs:#262a5e;--up:#41d08f;--dn:#ff6f86;--warn:#f2a65a;--seg:#22263f;--soft2:#3b4080;--dbg:#3a1822;--dtx:#ffadb9;--wbg:#3a2a14;--wtx:#f6c98a;--itx:#cdd0ff;--spent:#c4607a}
+:root[data-mode=dark]{color-scheme:dark;--bg:#11131a;--card:#1b1e29;--ink:#eef0f6;--sub:#9aa0b5;--line:#272b39;--ind:#262b3d;--acc:#ffa62b;--accs:#3a2a12;--onacc:#1d2233;--up:#3fcf8e;--dn:#ff7a5c;--warn:#f2a65a;--seg:#232736;--soft2:#6b4a17;--dbg:#3a1a14;--dtx:#ffb4a3;--wbg:#3a2a14;--wtx:#f6c98a;--itx:#ffc266;--spent:#c8644e;--navbg:#232838;--navtx:#8990a6}
 .ic.cat{background:var(--cb);color:var(--c)}
 [data-mode=dark] .ic.cat{background:color-mix(in srgb,var(--c) 24%,transparent);color:color-mix(in srgb,var(--c) 55%,#fff)}
 [data-mode=dark] .float{box-shadow:0 10px 30px rgba(0,0,0,.45)}
-[data-mode=dark] #toast{background:#2c3070}
-[data-mode=dark] nav{border-top-color:#22263f}
+[data-mode=dark] #toast{background:#2e3448}
+[data-mode=dark] nav{box-shadow:0 10px 30px rgba(0,0,0,.5)}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Plus Jakarta Sans",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 button{min-height:44px;border-radius:12px;border:0;cursor:pointer;padding:0 14px;background:var(--accs);color:var(--acc);font-weight:600}
@@ -35,7 +35,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .sec{display:flex;justify-content:space-between;align-items:center;margin:18px 2px 8px}
 .sec h3{font-size:16px;margin:0}
 .link{background:none;color:var(--acc);min-height:32px;padding:0 4px;font-size:13px}
-.pri{background:var(--acc);color:#fff}
+.pri{background:var(--acc);color:var(--onacc)}
 .ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
 .danger{background:var(--dbg);color:var(--dn)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -43,23 +43,23 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 </head>
 <body>
 <style>
-#splash{position:fixed;inset:0;z-index:100;background:#1b1e52;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:0 13%;transition:opacity .35s ease}
+#splash{position:fixed;inset:0;z-index:100;background:#1d2233;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:0 13%;transition:opacity .35s ease}
 #splash.out{opacity:0;pointer-events:none}
 #splash .wm{font-size:44px;font-weight:800;line-height:1;letter-spacing:-.03em}
-#splash .wm span{display:block}#splash .wm b{color:#8f95ff}
+#splash .wm span{display:block}#splash .wm b{color:#f08c00}
 #splash .ld{width:100%;max-width:420px;height:4px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:26px;overflow:hidden}
-#splash .ld i{display:block;height:100%;width:0;background:#8f95ff;border-radius:2px;animation:ld 1.2s .05s ease-in-out forwards}
+#splash .ld i{display:block;height:100%;width:0;background:#f08c00;border-radius:2px;animation:ld 1.2s .05s ease-in-out forwards}
 @keyframes ld{to{width:100%}}
-#splash small{position:absolute;bottom:calc(7% + env(safe-area-inset-bottom));left:13%;font-size:12px;color:#9ea2d8}
+#splash small{position:absolute;bottom:calc(7% + env(safe-area-inset-bottom));left:13%;font-size:12px;color:#9aa0b8}
 </style>
 <div id="splash" aria-hidden="true"><div class="wm"><span>My</span><span>expenses<b>.</b></span></div><div class="ld"><i></i></div><small>Your data stays on this phone</small></div>
 <style>
-#gate{position:fixed;inset:0;z-index:90;background:#1b1e52;color:#fff;display:none;flex-direction:column;justify-content:center;padding:calc(env(safe-area-inset-top) + 24px) 10% calc(24px + env(safe-area-inset-bottom))}
+#gate{position:fixed;inset:0;z-index:90;background:#1d2233;color:#fff;display:none;flex-direction:column;justify-content:center;padding:calc(env(safe-area-inset-top) + 24px) 10% calc(24px + env(safe-area-inset-bottom))}
 #gate.on{display:flex}
-#gate .wm{font-size:44px;font-weight:800;line-height:1;letter-spacing:-.03em}#gate .wm span{display:block}#gate .wm b{color:#8f95ff}
-#gate p{color:#c4c7ef;margin:18px 0 28px;max-width:34ch;font-size:15px}
+#gate .wm{font-size:44px;font-weight:800;line-height:1;letter-spacing:-.03em}#gate .wm span{display:block}#gate .wm b{color:#f08c00}
+#gate p{color:#c3c7d9;margin:18px 0 28px;max-width:34ch;font-size:15px}
 #gate button{background:#fff;color:#191c2c;min-height:52px;border-radius:14px;width:100%;max-width:360px;display:flex;gap:10px;align-items:center;justify-content:center;font-size:16px}
-#gate small{display:block;color:#9ea2d8;font-size:12px;margin-top:16px;max-width:40ch;line-height:1.5}
+#gate small{display:block;color:#9aa0b8;font-size:12px;margin-top:16px;max-width:40ch;line-height:1.5}
 #gStat{color:#ffb3be;min-height:1.4em;margin-top:12px;font-size:13px}
 </style>
 <div id="gate" role="dialog" aria-label="Sign in"><div class="wm"><span>My</span><span>expenses<b>.</b></span></div>
@@ -70,19 +70,22 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 </div>
 
 <style>
-.top{background:var(--ind);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 18px 18px;position:sticky;top:0;z-index:5}
+.top{background:var(--bg);color:var(--ink);padding:calc(env(safe-area-inset-top) + 14px) 18px 18px;position:sticky;top:0;z-index:5}
 .top .in{max-width:640px;margin:0 auto}
 .th{display:flex;align-items:center;gap:8px}
-.th h1{font-size:20px;margin:0;flex:1;font-weight:700}
-.mnav{display:flex;align-items:center;background:rgba(255,255,255,.12);border-radius:22px;padding:2px}
-.mnav button{background:transparent;color:#fff;min-width:38px;min-height:38px;padding:0;border-radius:20px}
+.th h1{font-size:24px;margin:0;flex:1;font-weight:800;letter-spacing:-.02em}
+.mnav{display:flex;align-items:center;background:var(--card);border-radius:22px;padding:2px}
+.mnav button{background:transparent;color:var(--ink);min-width:38px;min-height:38px;padding:0;border-radius:20px}
 .mnav span{font-size:13px;font-weight:600;min-width:74px;text-align:center}
-.top.home{position:relative;padding-bottom:70px}
-.greet{color:#c4c7ef;font-size:13px}
-.hb{margin-top:16px;color:#c4c7ef;font-size:13px}
-.hbal{font-size:36px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
-.pill{display:inline-block;margin-top:6px;font-size:12px;background:rgba(255,255,255,.13);border-radius:12px;padding:3px 10px}
-main{max-width:640px;margin:0 auto;padding:0 16px calc(110px + env(safe-area-inset-bottom))}
+.top.home{position:relative;padding-bottom:4px}
+#homeHead{background:var(--ind);color:#fff;border-radius:22px;padding:16px 18px;margin-top:14px;display:flex;align-items:center;gap:14px}
+#homeHead .hm{flex:1}
+#hChip{background:var(--acc);color:var(--onacc);border-radius:14px;padding:8px 12px;font-size:12px;font-weight:700;text-align:center;line-height:1.25;flex:none}
+.greet{color:#c3c7d9;font-size:13px}
+.hb{color:#c3c7d9;font-size:12px}
+.hbal{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.pill{display:inline-block;margin-top:6px;font-size:12px;background:rgba(255,255,255,.12);color:#e6e8f2;border-radius:12px;padding:3px 10px}
+main{max-width:640px;margin:0 auto;padding:0 16px calc(120px + env(safe-area-inset-bottom))}
 section[data-tab]{display:none}section[data-tab].on{display:block}
 </style>
 <header class="top" id="top"><div class="in">
@@ -91,16 +94,15 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
     <div class="mnav"><button id="mprev" aria-label="Previous month"><svg class="i"><path d="M15 6l-6 6 6 6"/></svg></button><span id="mlabel"></span><button id="mnext" aria-label="Next month"><svg class="i"><path d="M9 6l6 6-6 6"/></svg></button></div>
   </div>
   <div id="homeHead">
-    <div class="hb">Total balance</div>
-    <div class="hbal num" id="hBal"></div>
-    <div class="pill" id="hPill"></div>
+    <div class="hm"><div class="hb">Total balance</div><div class="hbal num" id="hBal"></div><div class="pill" id="hPill"></div></div>
+    <button id="hChip" type="button" data-go="bud"></button>
   </div>
 </div></header>
 
 <main>
 <!-- HOME -->
 <style>
-.float{margin:-52px 0 0;position:relative;z-index:6;background:var(--card);border-radius:20px;padding:14px 16px;box-shadow:0 10px 30px rgba(38,42,107,.13);display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.float{margin:12px 0 0;position:relative;z-index:6;background:var(--card);border-radius:20px;padding:14px 16px;box-shadow:none;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .float>div+div{border-left:1px solid var(--line);padding-left:14px}
 .float span{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}
 .float b{font-size:18px;display:block}
@@ -125,6 +127,20 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
     <div><span><svg class="i dn" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M17 7L7 17M15 17H7V9"/></svg>Spent</span><b class="num" id="hExp"></b></div>
   </div>
   <div id="hAlerts"></div>
+  <style>
+  .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .tile{background:var(--card);border-radius:18px;padding:12px;position:relative;overflow:hidden;min-height:104px;cursor:pointer;text-align:left;color:var(--ink);font-weight:400;display:block;width:100%}
+  .tile .fill{position:absolute;left:0;right:0;bottom:0;background:var(--accs);transition:height .4s}
+  .tile .c{position:relative}
+  .tile .ic{width:32px;height:32px;border-radius:10px;background:var(--ind);color:#fff}
+  [data-mode=dark] .tile .ic{background:#33394f}
+  .tile .ic svg{width:17px;height:17px}
+  .tile b{display:block;font-size:17px;font-weight:800;margin-top:8px}
+  .tile small{display:block;font-size:11.5px;color:var(--sub);line-height:1.3}
+  .tile.over .fill{background:var(--dbg)}.tile.over small{color:var(--dn);font-weight:700}
+  </style>
+  <div class="sec"><h3>Categories</h3><span class="sub">Tap to see entries</span></div>
+  <div class="tiles" id="hTiles"></div>
   <div class="panel" id="hBudget" style="cursor:pointer" data-go="bud"></div>
   <div class="sec"><h3>Recent</h3><button class="link" data-go="tx">See all</button></div>
   <div class="panel" id="hRecent" style="padding-block:4px"></div>
@@ -253,12 +269,12 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
 
 <!-- BOTTOM NAV -->
 <style>
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);z-index:7;padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));background:var(--navbg);border-radius:26px;z-index:7;box-shadow:0 10px 30px rgba(29,34,51,.25);max-width:616px;margin:0 auto}
 nav .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(2,1fr) 72px repeat(3,1fr)}
-nav button{background:transparent;border-radius:0;min-height:62px;font-size:11px;color:#9196ad;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;font-weight:600}
-nav button.on{color:var(--itx)}
+nav button{background:transparent;border-radius:0;min-height:60px;font-size:10.5px;color:var(--navtx);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;font-weight:600}
+nav button.on{color:var(--acc)}
 nav button.on svg{stroke-width:2.2}
-#fab{position:relative;top:-18px;width:58px;height:58px;border-radius:50%;background:var(--acc);color:#fff;border:4px solid var(--bg);box-shadow:0 8px 20px rgba(75,81,201,.38);justify-self:center;min-height:0;padding:0;display:grid;place-items:center}
+#fab{position:relative;width:52px;height:52px;border-radius:50%;background:var(--acc);color:var(--onacc);border:0;box-shadow:0 6px 16px rgba(240,140,0,.35);justify-self:center;align-self:center;min-height:0;padding:0;display:grid;place-items:center}
 #fab svg{width:26px;height:26px;stroke-width:2.2}
 </style>
 <nav><div class="in" id="nav"></div></nav>
@@ -307,7 +323,7 @@ input[type=number]{-moz-appearance:textfield}
 </div>
 
 <style>
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));background:var(--ind);color:#fff;border-radius:14px;padding:6px 6px 6px 16px;display:none;gap:8px;align-items:center;z-index:30;max-width:92vw;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));background:var(--ind);color:#fff;border-radius:14px;padding:6px 6px 6px 16px;display:none;gap:8px;align-items:center;z-index:30;max-width:92vw;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 #toast.on{display:flex}
 #toast button{background:transparent;color:#b9bdff;min-height:36px}
 </style>
@@ -322,8 +338,8 @@ input[type=number]{-moz-appearance:textfield}
 #dlg input{margin-top:14px;text-transform:uppercase;letter-spacing:.08em}
 #dlg .row{margin-top:18px;justify-content:flex-end}
 #dlg .row button{flex:1}
-#dOk{background:var(--acc);color:#fff}
-#dlg.danger #dOk{background:var(--dn)}
+#dOk{background:var(--acc);color:var(--onacc)}
+#dlg.danger #dOk{background:var(--dn);color:#fff}
 #dOk:disabled{opacity:.45}
 </style>
 <div id="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dT"><div class="box">
@@ -336,7 +352,7 @@ input[type=number]{-moz-appearance:textfield}
 <script>
 {
 const DEMO=false;
-const APP_VER='2.1 · 14 Dec 2026';
+const APP_VER='3.0 Saffron · 14 Dec 2026';
 /* Paste your Firebase web config here (from Firebase console > Project settings > Your apps). Leave null for no cloud. */
 const FB_CONFIG={apiKey:"AIzaSyCwAagxeRNYkM-feSHM6DBPyM-wqhjMpiA",authDomain:"my-expenses-9293c.firebaseapp.com",projectId:"my-expenses-9293c",storageBucket:"my-expenses-9293c.firebasestorage.app",messagingSenderId:"1093867781606",appId:"1:1093867781606:web:0354fe86171f87ece36a27"};
 const $=id=>document.getElementById(id);
@@ -492,7 +508,8 @@ let tab='home',month=today().slice(0,7),fType='all',sType='exp',catTab='exp';
 const TABS=[['home','Home','home'],['tx','Activity','list'],['fab','',''],['stats','Stats','chart'],['bud','Budgets','pie'],['more','More','gear']];
 $('nav').innerHTML=TABS.map(([id,l,ic])=>id==='fab'?`<button id="fab" type="button" aria-label="Add transaction">${svg('plus')}</button>`:`<button data-t="${id}">${svg(ic)}${l}</button>`).join('');
 $('nav').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)nav(b.dataset.t)});
-document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)nav(g.dataset.go)});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)nav(g.dataset.go);const tc=e.target.closest('[data-tcat]');if(tc){catFilter=tc.dataset.tcat;fType='exp';nav('tx')}});
+let catFilter=null;
 function nav(t){if(t===tab)return;if(t==='home'){history.back();return}
   const st=history.state||{};if(st.t&&st.t!=='home')history.replaceState({t},'');else history.pushState({t},'');go(t)}
 let lastBack=0;
@@ -532,6 +549,12 @@ function renderHome(){
   $('hBal').textContent=fmt(S.accs.reduce((s,a)=>s+balance(a.id),0),2);
   $('hPill').textContent=inc-exp>=0?`Saved ${fmt(inc-exp)} in ${mName(month,1)}`:`Overspent ${fmt(exp-inc)} in ${mName(month,1)}`;
   $('hInc').textContent=fmt(inc);$('hExp').textContent=fmt(exp);
+  {const L0=+S.bud.total||0;$('hChip').innerHTML=L0?(L0>=exp?`${esc(fmt(L0-exp))}<br>left`:`Over by<br>${esc(fmt(exp-L0))}`):'Set<br>budget';}
+  {const rows=byCat(mt,'exp'),tot=rows.reduce((a,r)=>a+r[1],0);const have=new Set(rows.map(r=>r[0]));
+   S.cats.exp.forEach(c=>{if(rows.length<4&&!have.has(c)&&c!=='Other'){rows.push([c,0]);have.add(c)}});
+   $('hTiles').innerHTML=rows.slice(0,6).map(([c,v])=>{const l=+S.bud.cat[c]||0;const p=l?v/l*100:(tot?v/tot*100:0);const over=l&&v>l;
+     const lab=!v?'Nothing spent yet':l?(over?'over by '+fmt(v-l):Math.round(p)+'% of limit'):Math.round(p)+'% of spending';
+     return `<button type="button" class="tile${over?' over':''}" data-tcat="${esc(c)}"><div class="fill" style="height:${Math.min(p,100)}%"></div><div class="c"><div class="ic">${svg(catIcon(c))}</div><b class="num">${esc(fmt(v))}</b><small>${esc(c)} · ${esc(lab)}</small></div></button>`}).join('');}
   let al='';
   byCat(mt,'exp').map(([c,v])=>[c,v,+S.bud.cat[c]||0]).filter(x=>x[2]&&x[1]/x[2]>=.8).forEach(([c,v,l])=>{al+=`<div class="alert ${v>=l?'red':''}">${svg('warn')}<span class="sp">${v>=l?'Over budget on':'Close to budget on'} <b>${esc(c)}</b>: ${esc(fmt(v))} of ${esc(fmt(l))}</span></div>`});
   if(FB_CONFIG&&fbReady&&!user&&!S.hideSyncHint)al+=`<div class="alert info">${svg('cloud')}<span class="sp">Sign in with Google to keep your data safe in the cloud and synced across phones.</span><button class="pri" id="hSign" style="min-height:36px">Sign in</button></div>`;
@@ -549,7 +572,7 @@ function renderHome(){
 
 function renderTx(){
   $('tType').innerHTML=[['all','All'],['exp','Expenses'],['inc','Income'],['tr','Transfers']].map(([k,l])=>`<button class="chip ${fType===k?'on':''}" data-k="${k}">${l}</button>`).join('');
-  const av=$('tAcc').value||'',cv=$('tCat').value||'';
+  const av=$('tAcc').value||'',cv=catFilter!=null?catFilter:($('tCat').value||'');catFilter=null;
   $('tAcc').innerHTML='<option value="">All accounts</option>'+S.accs.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
   const cats=[...new Set([...S.cats.exp,...S.cats.inc])];
   $('tCat').innerHTML='<option value="">All categories</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');
@@ -602,7 +625,7 @@ $('bCats').addEventListener('change',e=>{const c=e.target.dataset.c;if(c==null)r
 
 let themePref='system';try{themePref=localStorage.getItem('emTheme')||(DEMO?'dark':'system')}catch(e){}
 function applyTheme(){const d=themePref==='dark'||(themePref==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.dataset.mode=d?'dark':'light';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#1b1e4f':'#262a6b'}
+  document.documentElement.dataset.mode=d?'dark':'light';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#11131a':'#f6f7fb'}
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(themePref==='system')applyTheme()})}catch(e){}
 applyTheme();
 function renderMore(){
