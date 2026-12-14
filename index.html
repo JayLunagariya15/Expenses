@@ -28,7 +28,7 @@ input,select{min-height:46px;font-size:16px;border:1px solid var(--line);border-
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .num{font-variant-numeric:tabular-nums}
-.up{color:var(--up)}.dn{color:var(--dn)}
+.up{color:var(--up)}.dn{color:var(--dn)}.iv{color:#2f6fd6}[data-mode=dark] .iv{color:#7fb0ff}
 .sub{color:var(--sub);font-size:13px}
 .row{display:flex;gap:12px;align-items:center}.sp{flex:1}
 .panel{background:var(--card);border-radius:18px;padding:14px 16px;margin:12px 0}
@@ -102,7 +102,8 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
 <main>
 <!-- HOME -->
 <style>
-.float{margin:12px 0 0;position:relative;z-index:6;background:var(--card);border-radius:20px;padding:14px 16px;box-shadow:none;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.float{margin:12px 0 0;position:relative;z-index:6;background:var(--card);border-radius:20px;padding:14px 16px;box-shadow:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.float b{font-size:16px!important}
 .float>div+div{border-left:1px solid var(--line);padding-left:14px}
 .float span{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}
 .float b{font-size:18px;display:block}
@@ -125,6 +126,7 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
   <div class="float">
     <div><span><svg class="i up" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg>Income</span><b class="num" id="hInc"></b></div>
     <div><span><svg class="i dn" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M17 7L7 17M15 17H7V9"/></svg>Spent</span><b class="num" id="hExp"></b></div>
+    <div><span><svg class="i iv" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Invested</span><b class="num" id="hInv"></b></div>
   </div>
   <div id="hAlerts"></div>
   <style>
@@ -142,6 +144,8 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
   <div class="sec"><h3>Categories</h3><span class="sub">Tap to see entries</span></div>
   <div class="tiles" id="hTiles"></div>
   <div class="panel" id="hBudget" style="cursor:pointer" data-go="bud"></div>
+  <div class="sec"><h3>Investments</h3><button class="link" data-go="stats" data-sinv="1">Details</button></div>
+  <div class="panel" id="hInvP"></div>
   <div class="sec"><h3>Recent</h3><button class="link" data-go="tx">See all</button></div>
   <div class="panel" id="hRecent" style="padding-block:4px"></div>
   <div class="sec"><h3>Accounts</h3><button class="link" data-go="more">Manage</button></div>
@@ -172,7 +176,7 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
 
 <!-- STATS -->
 <style>
-.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--seg);border-radius:14px;padding:4px;gap:4px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--seg);border-radius:14px;padding:4px;gap:4px}
 .seg button{background:transparent;color:var(--sub);min-height:38px;border-radius:10px}
 .seg button.on{background:var(--card);color:var(--itx);box-shadow:0 1px 4px rgba(38,42,107,.12)}
 .donut{display:flex;flex-direction:column;align-items:center;gap:14px}
@@ -285,7 +289,7 @@ nav button.on svg{stroke-width:2.2}
 #sheet.on{display:flex}
 #sheet form{background:var(--bg);width:100%;max-width:640px;border-radius:24px 24px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom));max-height:94vh;overflow-y:auto}
 .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
-.seg3{grid-template-columns:repeat(3,1fr)}
+.seg3{grid-template-columns:none}
 .amt{display:flex;align-items:center;justify-content:center;gap:4px;padding:18px 0 8px}
 .amt span{font-size:30px;font-weight:700;color:var(--sub)}
 .amt input:focus-visible{outline:none}
@@ -305,6 +309,7 @@ input[type=number]{-moz-appearance:textfield}
   <div class="grab"></div>
   <div class="seg seg3" id="fType"></div>
   <div class="amt"><span id="fCur">₹</span><input id="fAmt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" aria-label="Amount"></div>
+  <div id="fDirW" style="margin-bottom:4px"><div class="seg" id="fDir"></div></div>
   <div id="fCatWrap"><span class="fl">Category</span><div class="cgrid" id="fCats"></div></div>
   <div class="grid2">
     <div><span class="fl" id="fAccL">Account</span><select id="fAcc" aria-label="Account"></select></div>
@@ -352,7 +357,7 @@ input[type=number]{-moz-appearance:textfield}
 <script>
 {
 const DEMO=false;
-const APP_VER='3.1 Saffron · 14 Dec 2026';
+const APP_VER='3.2 Saffron · 14 Dec 2026';
 /* Paste your Firebase web config here (from Firebase console > Project settings > Your apps). Leave null for no cloud. */
 const FB_CONFIG={apiKey:"AIzaSyCwAagxeRNYkM-feSHM6DBPyM-wqhjMpiA",authDomain:"my-expenses-9293c.firebaseapp.com",projectId:"my-expenses-9293c",storageBucket:"my-expenses-9293c.firebasestorage.app",messagingSenderId:"1093867781606",appId:"1:1093867781606:web:0354fe86171f87ece36a27"};
 const $=id=>document.getElementById(id);
@@ -425,13 +430,23 @@ const TINT=[['#fff1e6','#c2621a'],['#e8f0ff','#3b5bdb'],['#e6f6ee','#16855b'],['
 const DCOL=['#4b51c9','#f08a5d','#36b37e','#e05a77','#8b6cdc','#2fa6b0','#e2b33c','#d661a8','#5b9ee0','#8a90a2','#7bc24d','#b26ad6'];
 
 /* ---------- data ---------- */
-const DEFEXP=['Food','Groceries','Transport','Shopping','Bills','Rent','Health','Phone & recharge','Subscriptions','Personal care','Fitness','Education','Fun','Travel','Fuel','Family','EMI & loans','Insurance','SIP / Mutual funds','Stocks','FD / RD','Gold','PPF / NPS','Crypto','Gifts & donations','Other'];
-const DEFINC=['Salary','Bonus','Pocket money','Freelance','Interest','Dividends','Investment returns','Maturity / Redemption','Cashback & rewards','Gift','Refund','Sold items','Other'];
-function addDefaults(s){['exp','inc'].forEach(k=>{const D=k==='exp'?DEFEXP:DEFINC;D.forEach(c=>{if(!s.cats[k].includes(c)){const o=s.cats[k].indexOf('Other');o<0?s.cats[k].push(c):s.cats[k].splice(o,0,c)}})});
-  const old='Savings & investments';if(s.cats.exp.includes(old)&&!(s.tx||[]).some(t=>t.cat===old)){s.cats.exp=s.cats.exp.filter(c=>c!==old);if(s.bud&&s.bud.cat)delete s.bud.cat[old]}
-  s.catsV=3}
+const DEFEXP=['Food','Groceries','Transport','Shopping','Bills','Rent','Health','Phone & recharge','Subscriptions','Personal care','Fitness','Education','Fun','Travel','Fuel','Family','EMI & loans','Insurance','Gifts & donations','Other'];
+const DEFINV=['SIP / Mutual funds','Stocks','FD / RD','Gold','PPF / NPS','Crypto','Other investments'];
+const INVSET=new Set(DEFINV.concat(['Savings & investments']));
+const ck=t=>t==='red'?'inv':t;
+const DEFINC=['Salary','Bonus','Pocket money','Freelance','Interest','Dividends','Investment returns','Cashback & rewards','Gift','Refund','Sold items','Other'];
+function addDefaults(s){
+  s.cats.inv=s.cats.inv||[];
+  ['exp','inc','inv'].forEach(k=>{const D=k==='exp'?DEFEXP:k==='inc'?DEFINC:DEFINV;D.forEach(c=>{if(!s.cats[k].includes(c)){const o=s.cats[k].indexOf(k==='inv'?'Other investments':'Other');o<0?s.cats[k].push(c):s.cats[k].splice(o,0,c)}})});
+  /* investments are not spending: move investment entries and categories out of Expense */
+  (s.tx||[]).forEach(t=>{if(t.type==='exp'&&INVSET.has(t.cat)){t.type='inv';if(t.cat==='Savings & investments')t.cat='Other investments';t.u=Date.now()}});
+  (s.rec||[]).forEach(r=>{if(r.type==='exp'&&INVSET.has(r.cat)){r.type='inv';if(r.cat==='Savings & investments')r.cat='Other investments'}});
+  s.cats.exp=s.cats.exp.filter(c=>!INVSET.has(c));
+  if(s.bud&&s.bud.cat)INVSET.forEach(c=>delete s.bud.cat[c]);
+  const mr='Maturity / Redemption';if(s.cats.inc.includes(mr)&&!(s.tx||[]).some(t=>t.cat===mr))s.cats.inc=s.cats.inc.filter(c=>c!==mr);
+  s.catsV=4}
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
-function fresh(){return{v:2,tx:[],accs:[{id:'cash',name:'Cash',open:0},{id:'bank',name:'Bank',open:0},{id:'card',name:'Card',open:0}],cats:{exp:[...DEFEXP],inc:[...DEFINC]},bud:{total:0,cat:{}},rec:[],cur:lsGet('curIN','₹'),lastBackup:0}}
+function fresh(){return{v:2,tx:[],accs:[{id:'cash',name:'Cash',open:0},{id:'bank',name:'Bank',open:0},{id:'card',name:'Card',open:0}],cats:{inv:[...DEFINV],exp:[...DEFEXP],inc:[...DEFINC]},bud:{total:0,cat:{}},rec:[],cur:lsGet('curIN','₹'),lastBackup:0}}
 function demo(s){
   const t=new Date(),ago=(m,d)=>dstr(new Date(t.getFullYear(),t.getMonth()-m,Math.min(d,m?28:t.getDate())));
   s.accs=[{id:'cash',name:'Cash',open:9000},{id:'bank',name:'Bank',open:6000},{id:'card',name:'Card',open:8000},{id:'upi',name:'UPI',open:9000}];
@@ -440,21 +455,21 @@ function demo(s){
    [2,'inc',15000,1,'Salary','bank','Monthly salary'],[2,'exp',4500,2,'Rent','bank','Rent share'],[2,'exp',2600,9,'Groceries','upi','Monthly groceries'],[2,'exp',2100,15,'Food','cash','Eating out'],[2,'exp',1800,25,'Education','bank','Books'],
    [3,'inc',15000,1,'Salary','bank','Monthly salary'],[3,'exp',4500,2,'Rent','bank','Rent share'],[3,'exp',3900,12,'Shopping','card','Shoes'],[3,'exp',1900,16,'Food','cash','Eating out'],
    [4,'inc',14000,1,'Salary','bank','Monthly salary'],[4,'exp',4500,2,'Rent','bank','Rent share'],[4,'exp',2200,10,'Groceries','upi','Groceries'],
-   [5,'inc',14000,1,'Salary','bank','Monthly salary'],[5,'exp',4500,2,'Rent','bank','Rent share'],[5,'exp',1700,11,'Food','cash','Eating out']];
+   [5,'inc',14000,1,'Salary','bank','Monthly salary'],[5,'exp',4500,2,'Rent','bank','Rent share'],[5,'exp',1700,11,'Food','cash','Eating out'],[0,'inv',3000,5,'SIP / Mutual funds','bank','Monthly SIP'],[1,'inv',3000,5,'SIP / Mutual funds','bank','Monthly SIP'],[2,'inv',3000,5,'SIP / Mutual funds','bank','Monthly SIP'],[2,'inv',10000,10,'FD / RD','bank','FD for 1 year'],[0,'inv',1500,Math.max(1,t.getDate()-6),'Gold','upi','Digital gold'],[3,'inv',6000,12,'Stocks','bank','Bought shares'],[1,'red',2000,20,'Stocks','bank','Sold some shares'],[1,'inc',350,22,'Dividends','bank','Dividend']];
   L.forEach(([m,type,amt,d,cat,acc,note,to],i)=>s.tx.push({id:'d'+i,type,amt,date:ago(m,d),cat,acc,to:to||'',note,ts:i}));
   s.bud={total:15000,cat:{Food:2500,Shopping:1000,Groceries:3000}};
   const nm=new Date(t.getFullYear(),t.getMonth()+1,1);
-  s.rec=[{id:'r1',type:'inc',amt:15000,cat:'Salary',acc:'bank',to:'',note:'Monthly salary',freq:'m',next:dstr(nm)},{id:'r2',type:'exp',amt:4500,cat:'Rent',acc:'bank',to:'',note:'Rent share',freq:'m',next:dstr(new Date(nm.getFullYear(),nm.getMonth(),2))}];
+  s.rec=[{id:'r3',type:'inv',amt:3000,cat:'SIP / Mutual funds',acc:'bank',to:'',note:'Monthly SIP',freq:'m',next:dstr(new Date(nm.getFullYear(),nm.getMonth(),5))},{id:'r1',type:'inc',amt:15000,cat:'Salary',acc:'bank',to:'',note:'Monthly salary',freq:'m',next:dstr(nm)},{id:'r2',type:'exp',amt:4500,cat:'Rent',acc:'bank',to:'',note:'Rent share',freq:'m',next:dstr(new Date(nm.getFullYear(),nm.getMonth(),2))}];
   s.lastBackup=Date.now()-2*864e5;return s}
 function load(){
   let s=lsGet('em2',null);
-  if(s&&s.v===2){if((s.catsV||0)<3)addDefaults(s);return s}
+  if(s&&s.v===2){if((s.catsV||0)<4)addDefaults(s);return s}
   s=fresh();
   const old=lsGet('items',[]);
   if(Array.isArray(old))old.forEach(o=>{if(o&&o.amt>0)s.tx.push({id:o.id||uid(),type:'exp',amt:+o.amt,date:String(o.date||today()),cat:String(o.cat||'Other'),acc:'cash',to:'',note:String(o.note||''),ts:+o.ts||Date.now()})});
   lsGet('cats',[]).forEach(c=>{if(typeof c==='string'&&!s.cats.exp.includes(c))s.cats.exp.push(c)});
   s.tx.forEach(t=>{if(!s.cats.exp.includes(t.cat))s.cats.exp.push(t.cat)});
-  s.catsV=3;
+  s.catsV=4;
   if(DEMO&&!s.tx.length)demo(s);
   return s}
 /* ---------- storage: IndexedDB (falls back to localStorage) ---------- */
@@ -484,7 +499,7 @@ let persisted=null,usedMB=null;
 const fmt=(n,d=0)=>(n<0?'-':'')+S.cur+Math.abs(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
 const fmtS=n=>{const a=Math.abs(n);return a>=1e5?(n<0?'-':'')+S.cur+(a/1e5).toFixed(a>=1e6?0:1)+'L':a>=1e3?(n<0?'-':'')+S.cur+(a/1e3).toFixed(a>=1e4?0:1)+'k':fmt(n)};
 const accName=id=>(S.accs.find(a=>a.id===id)||{name:'Deleted'}).name;
-const catIdx=(type,c)=>{const l=S.cats[type==='inc'?'inc':'exp'];let i=l.indexOf(c);if(i<0){i=0;for(const ch of String(c))i+=ch.charCodeAt(0)}return i+(type==='inc'?2:0)};
+const catIdx=(type,c)=>{const k=ck(type),l=S.cats[k]||[];let i=l.indexOf(c);if(i<0){i=0;for(const ch of String(c))i+=ch.charCodeAt(0)}return i+(k==='inc'?2:k==='inv'?6:0)};
 const tint=(type,c)=>TINT[catIdx(type,c)%TINT.length];
 const dcol=(type,c)=>DCOL[catIdx(type,c)%DCOL.length];
 const catIc=(type,c)=>{const[bg,fg]=tint(type,c);return `<div class="ic cat" style="--cb:${bg};--c:${fg}">${svg(catIcon(c))}</div>`};
@@ -500,10 +515,11 @@ function runRecurring(){const t=today();let n=0;
 
 /* ---------- calc ---------- */
 function balance(id){const a=S.accs.find(x=>x.id===id);let b=a?+a.open||0:0;
-  S.tx.forEach(t=>{if(t.type==='inc'&&t.acc===id)b+=t.amt;else if(t.type==='exp'&&t.acc===id)b-=t.amt;else if(t.type==='tr'){if(t.acc===id)b-=t.amt;if(t.to===id)b+=t.amt}});return b}
+  S.tx.forEach(t=>{if(t.type==='inc'&&t.acc===id)b+=t.amt;else if((t.type==='exp'||t.type==='inv')&&t.acc===id)b-=t.amt;else if(t.type==='red'&&t.acc===id)b+=t.amt;else if(t.type==='tr'){if(t.acc===id)b-=t.amt;if(t.to===id)b+=t.amt}});return b}
 const inMonth=m=>S.tx.filter(t=>t.date.startsWith(m));
 const sumT=(a,type)=>a.reduce((s,t)=>s+(t.type===type?t.amt:0),0);
-const byCat=(a,type)=>{const o={};a.forEach(t=>{if(t.type===type)o[t.cat]=(o[t.cat]||0)+t.amt});return Object.entries(o).sort((x,y)=>y[1]-x[1])};
+const netInv=a=>sumT(a,'inv')-sumT(a,'red');
+const byCat=(a,type)=>{const o={};a.forEach(t=>{if(t.type===type)o[t.cat]=(o[t.cat]||0)+t.amt;else if(type==='inv'&&t.type==='red')o[t.cat]=(o[t.cat]||0)-t.amt});if(type==='inv')Object.keys(o).forEach(k=>{if(o[k]<=0)delete o[k]});return Object.entries(o).sort((x,y)=>y[1]-x[1])};
 const shiftM=(m,k)=>{const[y,mo]=m.split('-').map(Number);const d=new Date(y,mo-1+k,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
 const mName=(m,short)=>{const[y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleString('en-IN',short?{month:'short'}:{month:'short',year:'numeric'})};
 const daysIn=m=>{const[y,mo]=m.split('-').map(Number);return new Date(y,mo,0).getDate()};
@@ -517,7 +533,7 @@ let tab='home',month=today().slice(0,7),fType='all',sType='exp',catTab='exp';
 const TABS=[['home','Home','home'],['tx','Activity','list'],['fab','',''],['stats','Stats','chart'],['bud','Budgets','pie'],['more','More','gear']];
 $('nav').innerHTML=TABS.map(([id,l,ic])=>id==='fab'?`<button id="fab" type="button" aria-label="Add transaction">${svg('plus')}</button>`:`<button data-t="${id}">${svg(ic)}${l}</button>`).join('');
 $('nav').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)nav(b.dataset.t)});
-document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)nav(g.dataset.go);const tc=e.target.closest('[data-tcat]');if(tc){catFilter=tc.dataset.tcat;fType='exp';nav('tx')}});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)nav(g.dataset.go);if(g&&g.dataset.sinv){sType='inv';if(tab==='stats')renderStats()}const tc=e.target.closest('[data-tcat]');if(tc){catFilter=tc.dataset.tcat;fType='exp';nav('tx')}});
 let catFilter=null;
 function nav(t){if(t===tab)return;if(t==='home'){history.back();return}
   const st=history.state||{};if(st.t&&st.t!=='home')history.replaceState({t},'');else history.pushState({t},'');go(t)}
@@ -544,9 +560,9 @@ function txRow(t,showDay){
   const tr=t.type==='tr';
   const ic=tr?`<div class="ic" style="background:var(--line);color:var(--sub)">${svg('tr')}</div>`:catIc(t.type,t.cat);
   const title=t.note||(tr?'Transfer':t.cat);
-  const sub=tr?`${esc(accName(t.acc))} → ${esc(accName(t.to))}`:`${esc(t.cat)} · ${esc(accName(t.acc))}`;
-  const sign=t.type==='exp'?'−':t.type==='inc'?'+':'';
-  return `<div class="tx" data-id="${esc(t.id)}">${ic}<div class="m">${esc(title)}<small>${sub}${showDay?' · '+esc(relDay(t.date)):''}${t.rec?' · repeats':''}</small></div><b class="num ${t.type==='inc'?'up':''}">${sign}${esc(fmt(t.amt))}</b></div>`}
+  const sub=tr?`${esc(accName(t.acc))} → ${esc(accName(t.to))}`:`${t.type==='inv'?'Invested · ':t.type==='red'?'Withdrawn · ':''}${esc(t.cat)} · ${esc(accName(t.acc))}`;
+  const sign=t.type==='exp'||t.type==='inv'?'−':t.type==='inc'||t.type==='red'?'+':'';
+  return `<div class="tx" data-id="${esc(t.id)}">${ic}<div class="m">${esc(title)}<small>${sub}${showDay?' · '+esc(relDay(t.date)):''}${t.rec?' · repeats':''}</small></div><b class="num ${t.type==='inc'?'up':t.type==='inv'||t.type==='red'?'iv':''}">${sign}${esc(fmt(t.amt))}</b></div>`}
 
 /* ---------- render ---------- */
 function render(){$('mlabel').textContent=mName(month);
@@ -556,8 +572,10 @@ function renderHome(){
   const h=new Date().getHours();$('greet').textContent=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
   const mt=inMonth(month),inc=sumT(mt,'inc'),exp=sumT(mt,'exp');
   $('hBal').textContent=fmt(S.accs.reduce((s,a)=>s+balance(a.id),0),2);
-  $('hPill').textContent=inc-exp>=0?`Saved ${fmt(inc-exp)} in ${mName(month,1)}`:`Overspent ${fmt(exp-inc)} in ${mName(month,1)}`;
-  $('hInc').textContent=fmt(inc);$('hExp').textContent=fmt(exp);
+  $('hPill').textContent=inc-exp>=0?`Saved ${fmt(inc-exp)} in ${mName(month,1)}`+(netInv(mt)>0?` · invested ${fmt(netInv(mt))}`:''):`Overspent ${fmt(exp-inc)} in ${mName(month,1)}`;
+  $('hInc').textContent=fmt(inc);$('hExp').textContent=fmt(exp);$('hInv').textContent=fmt(netInv(mt));
+  {const all=byCat(S.tx,'inv'),tot=all.reduce((a,r)=>a+r[1],0),mi=netInv(mt);
+   $('hInvP').innerHTML=tot?`<div class="row"><div class="sp"><div class="sub">Total invested</div><b class="num" style="font-size:22px">${esc(fmt(tot))}</b></div><div class="sub" style="text-align:right">${esc(mName(month,1))}<br><b class="num iv" style="font-size:15px">${mi>=0?'+':'−'}${esc(fmt(Math.abs(mi)))}</b></div></div>`+all.slice(0,4).map(([c,v])=>`<div class="row" style="padding-top:10px">${catIc('inv',c)}<div class="sp"><div class="row" style="gap:8px"><span class="sp" style="font-weight:600;font-size:14px">${esc(c)}</span><b class="num" style="font-size:14px">${esc(fmt(v))}</b></div><div class="bar" style="height:5px;background:var(--line);border-radius:3px;margin-top:5px"><i style="display:block;height:100%;border-radius:3px;width:${v/tot*100}%;background:${dcol('inv',c)}"></i></div></div></div>`).join(''):`<div class="row"><div class="ic" style="background:var(--accs);color:var(--acc)">${svg('trend')}</div><div class="sp" style="font-size:14px">Track your SIPs, stocks and FDs here. Tap + and choose <b>Invest</b>.</div></div>`}
   {const L0=+S.bud.total||0;$('hChip').innerHTML=L0?(L0>=exp?`${esc(fmt(L0-exp))}<br>left`:`Over by<br>${esc(fmt(exp-L0))}`):'Set<br>budget';}
   {const rows=byCat(mt,'exp'),tot=rows.reduce((a,r)=>a+r[1],0);const have=new Set(rows.map(r=>r[0]));
    S.cats.exp.forEach(c=>{if(rows.length<4&&!have.has(c)&&c!=='Other'){rows.push([c,0]);have.add(c)}});
@@ -580,14 +598,14 @@ function renderHome(){
 }
 
 function renderTx(){
-  $('tType').innerHTML=[['all','All'],['exp','Expenses'],['inc','Income'],['tr','Transfers']].map(([k,l])=>`<button class="chip ${fType===k?'on':''}" data-k="${k}">${l}</button>`).join('');
+  $('tType').innerHTML=[['all','All'],['exp','Expenses'],['inc','Income'],['inv','Invest'],['tr','Transfers']].map(([k,l])=>`<button class="chip ${fType===k?'on':''}" data-k="${k}">${l}</button>`).join('');
   const av=$('tAcc').value||'',cv=catFilter!=null?catFilter:($('tCat').value||'');catFilter=null;
   $('tAcc').innerHTML='<option value="">All accounts</option>'+S.accs.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
-  const cats=[...new Set([...S.cats.exp,...S.cats.inc])];
+  const cats=[...new Set([...S.cats.exp,...S.cats.inc,...(S.cats.inv||[])])];
   $('tCat').innerHTML='<option value="">All categories</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');
   $('tAcc').value=av;$('tCat').value=cats.includes(cv)?cv:'';
   const q=$('q').value.trim().toLowerCase(),A=$('tAcc').value,C=$('tCat').value;
-  const list=sortTx(inMonth(month).filter(t=>(fType==='all'||t.type===fType)&&(!A||t.acc===A||t.to===A)&&(!C||t.cat===C)&&(!q||(t.note+' '+t.cat+' '+t.amt+' '+accName(t.acc)).toLowerCase().includes(q))));
+  const list=sortTx(inMonth(month).filter(t=>(fType==='all'||t.type===fType||(fType==='inv'&&t.type==='red'))&&(!A||t.acc===A||t.to===A)&&(!C||t.cat===C)&&(!q||(t.note+' '+t.cat+' '+t.amt+' '+accName(t.acc)).toLowerCase().includes(q))));
   $('tInc').textContent=fmtS(sumT(list,'inc'));$('tExp').textContent=fmtS(sumT(list,'exp'));$('tCount').textContent=list.length;
   if(!list.length){$('tList').innerHTML=`<div class="panel"><p class="empty">No transactions match in ${esc(mName(month))}.</p></div>`;return}
   const groups={};list.forEach(t=>(groups[t.date]=groups[t.date]||[]).push(t));
@@ -597,12 +615,12 @@ $('tType').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(
 $('q').addEventListener('input',renderTx);$('tAcc').addEventListener('change',renderTx);$('tCat').addEventListener('change',renderTx);
 
 function renderStats(){
-  $('sType').innerHTML=[['exp','Spending'],['inc','Income']].map(([k,l])=>`<button class="${sType===k?'on':''}" data-k="${k}">${l}</button>`).join('');
+  $('sType').innerHTML=[['exp','Spending'],['inc','Income'],['inv','Invested']].map(([k,l])=>`<button class="${sType===k?'on':''}" data-k="${k}">${l}</button>`).join('');
   const mt=inMonth(month),rows=byCat(mt,sType),tot=rows.reduce((s,r)=>s+r[1],0);
-  if(!tot)$('sDonut').innerHTML=`<p class="empty" style="padding:30px 0">No ${sType==='exp'?'spending':'income'} in ${esc(mName(month))} yet.</p>`;
+  if(!tot)$('sDonut').innerHTML=`<p class="empty" style="padding:30px 0">No ${sType==='exp'?'spending':sType==='inc'?'income':'investing'} in ${esc(mName(month))} yet.</p>`;
   else{const c=2*Math.PI*15.9155;let off=0;
     const segs=rows.map(([k,v])=>{const p=v/tot*100;const s=`<circle r="15.9155" cx="21" cy="21" fill="none" stroke="${dcol(sType,k)}" stroke-width="5" stroke-dasharray="${Math.max(p-.6,.1)} ${100-Math.max(p-.6,.1)}" stroke-dashoffset="${-off}"/>`;off+=p;return s}).join('');
-    $('sDonut').innerHTML=`<svg viewBox="0 0 42 42" role="img" aria-label="Split by category"><g transform="rotate(-90 21 21)">${segs}</g><text x="21" y="19.5" text-anchor="middle" font-size="2.8" style="fill:var(--sub)">${sType==='exp'?'Spent':'Earned'}</text><text x="21" y="24.5" text-anchor="middle" font-size="4.6" font-weight="800" style="fill:var(--ink)">${esc(fmtS(tot))}</text></svg>
+    $('sDonut').innerHTML=`<svg viewBox="0 0 42 42" role="img" aria-label="Split by category"><g transform="rotate(-90 21 21)">${segs}</g><text x="21" y="19.5" text-anchor="middle" font-size="2.8" style="fill:var(--sub)">${sType==='exp'?'Spent':sType==='inc'?'Earned':'Invested'}</text><text x="21" y="24.5" text-anchor="middle" font-size="4.6" font-weight="800" style="fill:var(--ink)">${esc(fmtS(tot))}</text></svg>
     <div class="legend">${rows.map(([k,v])=>`<div class="r">${catIc(sType,k)}<div class="sp"><div class="row" style="gap:8px"><b class="sp" style="font-weight:600">${esc(k)}</b><b class="num">${esc(fmt(v))}</b></div><div class="row sub" style="gap:8px"><div class="bar sp"><i style="width:${v/tot*100}%;background:${dcol(sType,k)}"></i></div><span style="width:34px;text-align:right">${Math.round(v/tot*100)}%</span></div></div></div>`).join('')}</div>`}
   const exp=sumT(mt,'exp'),inc=sumT(mt,'inc'),isCur=month===today().slice(0,7),dl=daysIn(month);
   const el=isCur?new Date().getDate():month<today().slice(0,7)?dl:0,avg=el?exp/el:0;
@@ -643,7 +661,7 @@ function renderMore(){
   $('mAccs').innerHTML=S.accs.map(a=>`<div class="it"><div class="ic">${svg(accIcon(a.name))}</div><div class="m">${esc(a.name)}<small>Balance ${esc(fmt(balance(a.id),2))}</small></div><input data-open="${esc(a.id)}" type="number" inputmode="decimal" value="${+a.open||0}" aria-label="${esc(a.name)} opening balance"><button class="x" data-delacc="${esc(a.id)}" aria-label="Delete ${esc(a.name)}">${svg('x')}</button></div>`).join('');
   const fq={d:'Daily',w:'Weekly',m:'Monthly',y:'Yearly'};
   $('mRec').innerHTML=S.rec.length?S.rec.map(r=>`<div class="it">${r.type==='tr'?`<div class="ic">${svg('tr')}</div>`:catIc(r.type,r.cat)}<div class="m">${esc(r.note||r.cat)}<small>${fq[r.freq]} · ${r.type==='inc'?'+':r.type==='exp'?'−':''}${esc(fmt(r.amt))} · next ${esc(relDay(r.next))}</small></div><button class="ghost" data-delrec="${esc(r.id)}" style="min-height:36px">Stop</button></div>`).join(''):'<div class="it"><span class="sub">None yet. Choose "Repeat" when adding a transaction.</span></div>';
-  $('mCatType').innerHTML=[['exp','Expense'],['inc','Income']].map(([k,l])=>`<button class="${catTab===k?'on':''}" data-k="${k}">${l}</button>`).join('');
+  $('mCatType').innerHTML=[['exp','Expense'],['inc','Income'],['inv','Invest']].map(([k,l])=>`<button class="${catTab===k?'on':''}" data-k="${k}">${l}</button>`).join('');
   $('mCats').innerHTML=S.cats[catTab].map(c=>`<button data-delcat="${esc(c)}" aria-label="Remove ${esc(c)}">${catIc(catTab,c)}${esc(c)}${svg('x','width:14px;height:14px;color:var(--sub)')}</button>`).join('');
   if(document.activeElement!==$('mCur'))$('mCur').value=S.cur;
   $('mBackInfo').textContent=`${S.tx.length} transactions · last backup ${S.lastBackup?new Date(S.lastBackup).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'never'}`;
@@ -687,7 +705,7 @@ async function wipeAll(){
 /* ---------- backup ---------- */
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function backupJson(){try{download('expenses-backup-'+today()+'.json',JSON.stringify({...S,sync:undefined,del:undefined},null,1),'application/json');S.lastBackup=Date.now();save();render();toast('Backup saved to Downloads')}catch(e){toast('Backup failed')}}
-const csv=()=>'Date,Type,Category,Account,To account,Note,Amount\n'+sortTx(S.tx).reverse().map(t=>[t.date,{exp:'Expense',inc:'Income',tr:'Transfer'}[t.type],t.type==='tr'?'':t.cat,accName(t.acc),t.type==='tr'?accName(t.to):'',t.note,t.amt].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+const csv=()=>'Date,Type,Category,Account,To account,Note,Amount\n'+sortTx(S.tx).reverse().map(t=>[t.date,{exp:'Expense',inc:'Income',tr:'Transfer',inv:'Invest',red:'Withdraw'}[t.type],t.type==='tr'?'':t.cat,accName(t.acc),t.type==='tr'?accName(t.to):'',t.note,t.amt].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
 $('bkJson').onclick=backupJson;
 $('bkCsv').onclick=()=>{try{download('expenses-'+today()+'.csv',csv(),'text/csv');toast('CSV saved to Downloads')}catch(e){toast('Export failed')}};
 $('bkRestore').onclick=()=>$('bkFile').click();
@@ -695,27 +713,28 @@ $('bkFile').onchange=()=>{const f=$('bkFile').files[0];if(!f)return;const r=new 
   r.onload=async()=>{try{const d=JSON.parse(r.result);if(!d||d.v!==2||!Array.isArray(d.tx)||!Array.isArray(d.accs))throw 0;
     if(!await ask({title:`Restore ${d.tx.length} transactions?`,msg:'This replaces what is in the app now with the backup file.',ok:'Restore',icon:'refund'}))return;
     const ok=s=>/^\d{4}-\d{2}-\d{2}$/.test(s);
-    const clean={v:2,tx:d.tx.filter(t=>t&&['exp','inc','tr'].includes(t.type)&&+t.amt>0).map(t=>({id:String(t.id||uid()),type:t.type,amt:+t.amt,date:ok(t.date)?t.date:today(),cat:String(t.cat||'Other'),acc:String(t.acc||''),to:String(t.to||''),note:String(t.note||''),ts:+t.ts||0,...(t.rec?{rec:String(t.rec)}:{})})),
+    const clean={v:2,tx:d.tx.filter(t=>t&&['exp','inc','tr','inv','red'].includes(t.type)&&+t.amt>0).map(t=>({id:String(t.id||uid()),type:t.type,amt:+t.amt,date:ok(t.date)?t.date:today(),cat:String(t.cat||'Other'),acc:String(t.acc||''),to:String(t.to||''),note:String(t.note||''),ts:+t.ts||0,...(t.rec?{rec:String(t.rec)}:{})})),
       accs:d.accs.map(a=>({id:String(a.id),name:String(a.name),open:+a.open||0})),
-      cats:{exp:(d.cats&&d.cats.exp||DEFEXP).map(String),inc:(d.cats&&d.cats.inc||DEFINC).map(String)},
+      cats:{exp:(d.cats&&d.cats.exp||DEFEXP).map(String),inc:(d.cats&&d.cats.inc||DEFINC).map(String),inv:(d.cats&&d.cats.inv||DEFINV).map(String)},
       bud:{total:+(d.bud&&d.bud.total)||0,cat:Object.fromEntries(Object.entries(d.bud&&d.bud.cat||{}).map(([k,v])=>[String(k),+v||0]))},
       rec:(d.rec||[]).map(x=>({id:String(x.id),type:x.type,amt:+x.amt,cat:String(x.cat||''),acc:String(x.acc||''),to:String(x.to||''),note:String(x.note||''),freq:x.freq,next:String(x.next)})).filter(x=>'dwmy'.includes(x.freq)&&ok(x.next)),
       cur:String(d.cur||'₹').slice(0,4),lastBackup:Date.now(),catsV:d.catsV||0};
-    if((clean.catsV||0)<3)addDefaults(clean);
+    if((clean.catsV||0)<4)addDefaults(clean);
     const keep={sync:S.sync,del:S.del||{}};Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,clean,keep);const nw=Date.now();S.tx.forEach(x=>{x.u=nw;delete S.del[x.id]});S.mu=nw;save();runRecurring();render();toast('Backup restored')}
     catch(e){toast('That file is not a backup from this app')}$('bkFile').value=''};
   r.readAsText(f)};
 
 /* ---------- add / edit sheet ---------- */
-let editId=null,formType='exp',formCat='',catsOpen=false;
+let editId=null,formType='exp',formCat='',catsOpen=false,formDir='inv';
 function fillForm(){
-  $('fType').innerHTML=[['exp','Expense'],['inc','Income'],['tr','Transfer']].map(([k,l])=>`<button type="button" class="${formType===k?'on':''}" data-k="${k}">${l}</button>`).join('');
+  $('fType').innerHTML=[['exp','Expense'],['inc','Income'],['inv','Invest'],['tr','Transfer']].map(([k,l])=>`<button type="button" class="${formType===k?'on':''}" data-k="${k}">${l}</button>`).join('');
   const tr=formType==='tr';
+  $('fDirW').style.display=formType==='inv'?'':'none';$('fDir').innerHTML=[['inv','Put money in'],['red','Take money out']].map(([k,l])=>`<button type="button" class="${formDir===k?'on':''}" data-d="${k}">${l}</button>`).join('');
   $('fCatWrap').style.display=tr?'none':'';$('fToWrap').style.display=tr?'':'none';$('fAccL').textContent=tr?'From account':'Account';
   $('fCur').textContent=S.cur;
-  if(!tr){const l=S.cats[formType];if(!l.includes(formCat))formCat=l[0];
+  if(!tr){S.cats.inv=S.cats.inv||[...DEFINV];const l=S.cats[formType];if(!l.includes(formCat))formCat=l[0];
     /* main = 7 most used (then list order); the rest behind More */
-    const use={};S.tx.forEach(t=>{if(t.type===formType)use[t.cat]=(use[t.cat]||0)+1});
+    const use={};S.tx.forEach(t=>{if(ck(t.type)===formType)use[t.cat]=(use[t.cat]||0)+1});
     const ord=[...l].sort((a,b)=>(use[b]||0)-(use[a]||0)||l.indexOf(a)-l.indexOf(b));
     let show=catsOpen||ord.length<=8?ord:ord.slice(0,7);
     if(!catsOpen&&!show.includes(formCat))show=[...show.slice(0,6),formCat];
@@ -726,10 +745,11 @@ function fillForm(){
   const av=$('fAcc').value,tv=$('fTo').value;$('fAcc').innerHTML=o;$('fTo').innerHTML=o;if(av)$('fAcc').value=av;if(tv)$('fTo').value=tv;
   if(tr&&$('fTo').value===$('fAcc').value&&S.accs.length>1)$('fTo').value=S.accs.find(a=>a.id!==$('fAcc').value).id}
 $('fType').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){formType=b.dataset.k;formCat='';catsOpen=false;fillForm()}});
+$('fDir').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){formDir=b.dataset.d;fillForm()}});
 $('fCats').addEventListener('click',e=>{if(e.target.closest('[data-more]')){catsOpen=!catsOpen;fillForm();return}const b=e.target.closest('[data-c]');if(b){formCat=b.dataset.c;fillForm()}});
 function openSheet(t){
-  editId=t?t.id:null;formType=t?t.type:'exp';formCat=t?t.cat:'';catsOpen=false;$('fAcc').value='';$('fTo').value='';
-  if(t&&t.type!=='tr'&&!S.cats[t.type].includes(t.cat))S.cats[t.type].push(t.cat);
+  editId=t?t.id:null;formType=t?ck(t.type):'exp';formDir=t&&t.type==='red'?'red':'inv';formCat=t?t.cat:'';catsOpen=false;$('fAcc').value='';$('fTo').value='';
+  if(t&&t.type!=='tr'){const k=ck(t.type);S.cats[k]=S.cats[k]||[];if(!S.cats[k].includes(t.cat))S.cats[k].push(t.cat)}
   fillForm();
   $('fAmt').value=t?t.amt:'';$('fDate').value=t?t.date:(month===today().slice(0,7)?today():month+'-01');$('fNote').value=t?t.note:'';$('fRep').value='';
   if(t){$('fAcc').value=t.acc;if(t.to)$('fTo').value=t.to}
@@ -746,7 +766,7 @@ $('f').addEventListener('submit',e=>{e.preventDefault();
   if(!(amt>0))return $('fErr').textContent='Enter an amount above zero.';
   if(formType==='tr'&&$('fAcc').value===$('fTo').value)return $('fErr').textContent='Choose two different accounts.';
   const date=$('fDate').value||today(),old=S.tx.find(x=>x.id===editId);
-  const t={id:editId||uid(),u:Date.now(),type:formType,amt,date,cat:formType==='tr'?'Transfer':formCat,acc:$('fAcc').value,to:formType==='tr'?$('fTo').value:'',note:$('fNote').value.trim(),ts:old?old.ts:Date.now(),...(old&&old.rec?{rec:old.rec}:{})};
+  const t={id:editId||uid(),u:Date.now(),type:formType==='inv'?formDir:formType,amt,date,cat:formType==='tr'?'Transfer':formCat,acc:$('fAcc').value,to:formType==='tr'?$('fTo').value:'',note:$('fNote').value.trim(),ts:old?old.ts:Date.now(),...(old&&old.rec?{rec:old.rec}:{})};
   if(old)Object.assign(old,t);else S.tx.push(t);
   const rep=$('fRep').value;
   if(!old&&rep){const r={id:uid(),type:t.type,amt,cat:t.cat,acc:t.acc,to:t.to,note:t.note,freq:rep,next:addPeriod(date,rep)};S.rec.push(r);t.rec=r.id}
@@ -800,7 +820,7 @@ function signIn(){
   auth.signInWithPopup(p).catch(e=>{if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/cancelled-popup-request'].includes(e.code))auth.signInWithRedirect(p);else{setMsg(fbErr(e));toast(fbErr(e));$('gStat').textContent=fbErr(e)}})}
 function showGate(){if(FB_CONFIG)$('gate').classList.add('on')}
 function hideGate(){$('gate').classList.remove('on');$('gStat').textContent=''}
-function resetLocal(){const keep=new Set(['lastBackup']);Object.keys(S).forEach(k=>{if(!keep.has(k))delete S[k]});Object.assign(S,fresh(),{catsV:3,del:{}});metaHash=null;save(true)}
+function resetLocal(){const keep=new Set(['lastBackup']);Object.keys(S).forEach(k=>{if(!keep.has(k))delete S[k]});Object.assign(S,fresh(),{catsV:4,del:{}});metaHash=null;save(true)}
 async function signOutCloud(){
   if(!auth||!user)return;
   if(!await ask({title:'Sign out?',msg:'Your records stay safe in your Google account and are removed from this phone. Sign in again to get them back.',ok:'Sign out',icon:'cloud'}))return;
@@ -829,19 +849,19 @@ function mergeTx(d){
   if(loc&&(+loc.u||0)>=ru)return false;
   const t={id,u:ru,type:d.type,amt:+d.amt,date:String(d.date),cat:String(d.cat||''),acc:String(d.acc||''),to:String(d.to||''),note:String(d.note||''),ts:+d.ts||0};
   if(d.rec)t.rec=String(d.rec);
-  if(!['exp','inc','tr'].includes(t.type)||!(t.amt>0))return false;
-  if(t.type!=='tr'&&!S.cats[t.type].includes(t.cat))S.cats[t.type].push(t.cat);
+  if(!['exp','inc','tr','inv','red'].includes(t.type)||!(t.amt>0))return false;
+  if(t.type!=='tr'){const k=ck(t.type);S.cats[k]=S.cats[k]||[];if(!S.cats[k].includes(t.cat))S.cats[k].push(t.cat)}
   if(loc)S.tx[i]=t;else S.tx.push(t);return true}
 function applyMeta(m,union){
   const A=x=>Array.isArray(x)?x:[];
   if(union){
     A(m.accs).forEach(a=>{if(!S.accs.some(b=>b.id===a.id))S.accs.push(a)});
-    ['exp','inc'].forEach(k=>A(m.cats&&m.cats[k]).forEach(c=>{if(!S.cats[k].includes(c)){const o=S.cats[k].indexOf('Other');o<0?S.cats[k].push(c):S.cats[k].splice(o,0,c)}}));
+    ['exp','inc','inv'].forEach(k=>{S.cats[k]=S.cats[k]||[]});['exp','inc','inv'].forEach(k=>A(m.cats&&m.cats[k]).forEach(c=>{if(!S.cats[k].includes(c)){const o=S.cats[k].indexOf('Other');o<0?S.cats[k].push(c):S.cats[k].splice(o,0,c)}}));
     A(m.rec).forEach(r=>{if(!S.rec.some(b=>b.id===r.id))S.rec.push(r)});
     if(m.bud&&+m.bud.total&&!+S.bud.total)S.bud.total=+m.bud.total;
     if(m.bud&&m.bud.cat)Object.entries(m.bud.cat).forEach(([k,v])=>{if(!S.bud.cat[k])S.bud.cat[k]=+v});
   }else{
-    if(m.accs)S.accs=A(m.accs);if(m.cats)S.cats={exp:A(m.cats.exp),inc:A(m.cats.inc)};if(m.bud)S.bud={total:+m.bud.total||0,cat:m.bud.cat||{}};if(m.rec)S.rec=A(m.rec);if(m.cur)S.cur=String(m.cur);
+    if(m.accs)S.accs=A(m.accs);if(m.cats)S.cats={exp:A(m.cats.exp),inc:A(m.cats.inc),inv:A(m.cats.inv).length?A(m.cats.inv):(S.cats.inv||[...DEFINV])};if(m.bud)S.bud={total:+m.bud.total||0,cat:m.bud.cat||{}};if(m.rec)S.rec=A(m.rec);if(m.cur)S.cur=String(m.cur);
     S.mu=+m.u||0;metaHash=JSON.stringify([S.accs,S.cats,S.bud,S.rec,S.cur]);
   }}
 /* one sync pass: pull meta, pull changed transactions, push local changes. No live listeners. */
@@ -894,7 +914,7 @@ function renderSync(){
     if(r.meta&&r.meta.v===2){Object.assign(S,r.meta,{tx:r.tx||[]});S.tx.forEach(x=>DB.map.set(x.id,JSON.stringify(x)));fromIdb=true}
   }catch(e){DB.db=null}
   if(!fromIdb)Object.assign(S,load());
-  if((S.catsV||0)<3)addDefaults(S);
+  if((S.catsV||0)<4)addDefaults(S);
   const ok=await save();
   if(DB.db&&!fromIdb&&ok){try{['em2','items','cats'].forEach(k=>localStorage.removeItem(k))}catch(e){}}
   runRecurring();
