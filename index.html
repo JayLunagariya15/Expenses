@@ -449,6 +449,7 @@ nav button.on svg{stroke-width:2.2}
 .amt{display:flex;align-items:center;justify-content:center;gap:4px;padding:18px 0 8px}
 .amt span{font-size:30px;font-weight:700;color:var(--sub)}
 .amt input:focus-visible{outline:none}
+.awords{text-align:center;margin:-2px 8px 10px;min-height:18px;font-size:13px;line-height:1.4;color:var(--sub);overflow-wrap:anywhere}.awords b{color:var(--ink);font-weight:700}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 input[type=number]{-moz-appearance:textfield}
 .amt input{border:0;background:transparent;font-size:40px;font-weight:800;text-align:center;width:220px;min-height:56px;padding:0}
@@ -465,6 +466,7 @@ input[type=number]{-moz-appearance:textfield}
   <div class="grab"></div>
   <div class="seg seg3" id="fType"></div>
   <div class="amt"><span id="fCur">₹</span><input id="fAmt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" aria-label="Amount"></div>
+  <div id="fWords" class="awords" aria-live="polite"></div>
   <div id="fDirW" style="margin-bottom:4px"><div class="seg" id="fDir"></div></div>
   <div id="fCatWrap"><span class="fl">Category</span><div class="cgrid" id="fCats"></div></div>
   <div class="grid2">
@@ -513,7 +515,7 @@ input[type=number]{-moz-appearance:textfield}
 <script>
 {
 const DEMO=false;
-const APP_VER='3.8 Saffron · 14 Dec 2026';
+const APP_VER='3.9 Saffron · 14 Dec 2026';
 /* Paste your Firebase web config here (from Firebase console > Project settings > Your apps). Leave null for no cloud. */
 const FB_CONFIG={apiKey:"AIzaSyCwAagxeRNYkM-feSHM6DBPyM-wqhjMpiA",authDomain:"my-expenses-9293c.firebaseapp.com",projectId:"my-expenses-9293c",storageBucket:"my-expenses-9293c.firebasestorage.app",messagingSenderId:"1093867781606",appId:"1:1093867781606:web:0354fe86171f87ece36a27"};
 const $=id=>document.getElementById(id);
@@ -669,6 +671,23 @@ const fmtS=n=>{const a=Math.abs(n),sg=n<0?'−':'',y=symSp(),f=(v,dd)=>v.toFixed
   if(curLoc()==='en-IN'){if(a>=1e7)return sg+y+f(a/1e7,a>=1e9?0:1)+'Cr';if(a>=1e5)return sg+y+f(a/1e5,a>=1e6?0:1)+'L'}
   else{if(a>=1e9)return sg+y+f(a/1e9,1)+'B';if(a>=1e6)return sg+y+f(a/1e6,1)+'M'}
   if(a>=1e3)return sg+y+f(a/1e3,a>=1e4?0:1)+'k';return fmt(n)};
+
+/* amount in words */
+const CWN={INR:['rupee','rupees','paisa','paise'],AUD:['Australian dollar','Australian dollars','cent','cents'],USD:['US dollar','US dollars','cent','cents'],GBP:['pound','pounds','penny','pence'],EUR:['euro','euros','cent','cents'],CAD:['Canadian dollar','Canadian dollars','cent','cents'],NZD:['New Zealand dollar','New Zealand dollars','cent','cents'],SGD:['Singapore dollar','Singapore dollars','cent','cents'],AED:['dirham','dirhams','fils','fils'],SAR:['riyal','riyals','halala','halalas'],QAR:['riyal','riyals','dirham','dirhams'],KWD:['dinar','dinars','fils','fils',1000],OMR:['rial','rials','baisa','baisa',1000],BHD:['dinar','dinars','fils','fils',1000],NPR:['Nepalese rupee','Nepalese rupees','paisa','paisa'],LKR:['Sri Lankan rupee','Sri Lankan rupees','cent','cents'],BDT:['taka','taka','poisha','poisha'],PKR:['Pakistani rupee','Pakistani rupees','paisa','paisa'],JPY:['yen','yen'],CNY:['yuan','yuan','fen','fen'],HKD:['Hong Kong dollar','Hong Kong dollars','cent','cents'],KRW:['won','won'],THB:['baht','baht','satang','satang'],MYR:['ringgit','ringgit','sen','sen'],IDR:['rupiah','rupiah'],PHP:['peso','pesos','centavo','centavos'],VND:['dong','dong'],ZAR:['rand','rand','cent','cents'],NGN:['naira','naira','kobo','kobo'],KES:['Kenyan shilling','Kenyan shillings','cent','cents'],EGP:['Egyptian pound','Egyptian pounds','piastre','piastres'],CHF:['Swiss franc','Swiss francs','centime','centimes'],SEK:['krona','kronor','öre','öre'],NOK:['krone','kroner','øre','øre'],DKK:['krone','kroner','øre','øre'],RUB:['ruble','rubles','kopek','kopeks'],TRY:['lira','lira','kuruş','kuruş'],ILS:['shekel','shekels','agora','agorot'],BRL:['real','reais','centavo','centavos'],MXN:['peso','pesos','centavo','centavos']};
+const W1=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],W10=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+function w99(n){return n<20?W1[n]:W10[Math.floor(n/10)]+(n%10?'-'+W1[n%10]:'')}
+function w999(n){const h=Math.floor(n/100),r=n%100;return [h?W1[h]+' hundred':'',r?w99(r):''].filter(Boolean).join(' ')}
+function numWords(n,ind){if(!n)return 'zero';const out=[];
+  if(ind){const cr=Math.floor(n/1e7);if(cr)out.push(numWords(cr,true)+' crore');n%=1e7;
+    const L=Math.floor(n/1e5);if(L)out.push(w99(L)+' lakh');n%=1e5;const k=Math.floor(n/1e3);if(k)out.push(w99(k)+' thousand');n%=1e3;if(n)out.push(w999(n))}
+  else{[[1e12,'trillion'],[1e9,'billion'],[1e6,'million'],[1e3,'thousand']].forEach(([v,l])=>{const q=Math.floor(n/v);if(q){out.push(w999(q)+' '+l);n%=v}});if(n)out.push(w999(n))}
+  return out.join(' ')}
+function amtWords(x){if(!(x>0)||x>=1e15)return '';const c=CWN[S.curCode]||null,base=c&&c[4]||100,ind=curLoc()==='en-IN';
+  let maj=Math.floor(x+1e-9),min=ZDEC.has(S.curCode)||!c||!c[2]?0:Math.round((x-maj)*base);if(min>=base){maj++;min=0}
+  const parts=[];if(maj||!min)parts.push(numWords(maj,ind)+(c?' '+c[maj===1?0:1]:''));if(min)parts.push(numWords(min,ind)+' '+c[min===1?2:3]);
+  const t=parts.join(' and ');return t.charAt(0).toUpperCase()+t.slice(1)+(c?' only':'')}
+function showWords(){const v=parseFloat($('fAmt').value),el=$('fWords');if(!(v>0)){el.innerHTML='';return}
+  const w=amtWords(v);el.innerHTML=`<b>${esc(fmt(v,v%1?2:0))}</b>${w?'<br>'+esc(w):''}`}
 const fmtFit=(x,d=0)=>Math.abs(x)>=1e7?fmtS(x):fmt(x,d);
 const accName=id=>(S.accs.find(a=>a.id===id)||{name:'Deleted'}).name;
 const catIdx=(type,c)=>{const k=ck(type);const o=S.ccol&&S.ccol[k+':'+c];if(o!=null)return +o;const l=S.cats[k]||[];let i=l.indexOf(c);if(i<0){i=0;for(const ch of String(c))i+=ch.charCodeAt(0)}return i+(k==='inc'?2:k==='inv'?6:0)};
@@ -1150,9 +1169,10 @@ function openSheet(t){
   if(t){$('fAcc').value=t.acc;if(t.to)$('fTo').value=t.to}
   $('fDel').style.display=t?'':'none';$('fRepWrap').style.display=t?'none':'';$('fErr').textContent='';
   $('sheet').classList.add('on');history.pushState({...(history.state||{}),sheet:1},'');
-  if(!t)setTimeout(()=>$('fAmt').focus(),60)}
+  showWords();if(!t)setTimeout(()=>$('fAmt').focus(),60)}
 const closeSheet=()=>{$('sheet').classList.remove('on');if(history.state&&history.state.sheet)history.back()};
 $('fab').onclick=()=>openSheet(null);
+$('fAmt').addEventListener('input',showWords);
 $('fCancel').onclick=closeSheet;
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.addEventListener('click',async e=>{const r=e.target.closest('.tx');if(!r)return;const t=S.tx.find(x=>x.id===r.dataset.id);if(!t)return;if($('sdet').classList.contains('on')){const w=new Promise(res=>{addEventListener('popstate',()=>res(),{once:true});setTimeout(res,500)});stClose();await w}openSheet(t)});
