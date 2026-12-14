@@ -314,13 +314,46 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
 .brow input{width:104px;min-height:38px;text-align:right}
 </style>
 <section data-tab="bud">
+  <style>
+  .bp-top{display:flex;align-items:center;gap:10px}
+  .bp-top label{font-size:13px;color:var(--sub);display:block}
+  .bp-amt{display:flex;align-items:baseline;gap:2px;min-width:0}
+  .bp-amt span{font-size:24px;font-weight:800;color:var(--sub)}
+  .bp-amt input{border:0;background:transparent;padding:0;min-height:44px;font-size:clamp(24px,8vw,30px);font-weight:800;width:100%;min-width:0;color:var(--ink)}
+  .bp-amt input:focus-visible{outline:none}
+  #bEdit{width:42px;min-height:42px;padding:0;display:grid;place-items:center;flex:none}
+  .bp-seg{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;margin-top:12px;background:var(--line)}
+  .bp-seg i{display:block;height:100%;min-width:3px}
+  .bp-cap{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--sub);margin-top:8px}
+  .bp-cap b{color:var(--ink)}.bp-cap .bad b,.bp-cap .bad{color:var(--dn)}
+  .bp-spent{font-size:13px;color:var(--sub);margin-top:2px}
+  .bp-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .bp-chips button{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:18px;min-height:38px;padding:0 13px;font-size:13px}
+  .bp-row{display:flex;align-items:center;gap:12px;padding:9px 0}.bp-row+.bp-row{border-top:1px solid var(--line)}
+  .bp-row .m{flex:1;min-width:0}
+  .bp-row .m>span{display:block;font-weight:600;font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+  .bp-row small{display:block;font-size:12px;color:var(--sub);line-height:1.35}
+  .bp-row small.over{color:var(--dn);font-weight:700}
+  .bp-row .bar{height:4px;background:var(--line);border-radius:2px;margin-top:5px}
+  .bp-row .bar i{display:block;height:100%;border-radius:2px}
+  .bp-row input{width:96px;min-height:40px;text-align:right;background:var(--bg);font-weight:700;font-size:15px;padding:0 10px;flex:none}
+  .bp-roll{display:flex;align-items:center;gap:12px}
+  .bp-roll .m{flex:1;line-height:1.3}.bp-roll .m b{display:block;font-size:14px}.bp-roll .m small{font-size:12px;color:var(--sub)}
+  .sw{width:50px;min-height:30px;height:30px;border-radius:15px;background:var(--seg);padding:0;position:relative;flex:none}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .15s}
+  .sw[aria-checked=true]{background:var(--acc)}.sw[aria-checked=true]::after{left:23px}
+  @media (max-width:360px){.bp-row input{width:84px}}
+  </style>
   <div class="panel" style="margin-top:14px">
-    <div class="bigring" id="bRing"></div>
-    <label class="sub" for="bTotalIn" style="display:block;margin:12px 0 6px">Overall monthly limit</label>
-    <input id="bTotalIn" type="number" inputmode="decimal" min="0" placeholder="No limit set">
+    <div class="bp-top"><div style="flex:1;min-width:0"><label for="bTotalIn">Monthly budget</label><div class="bp-amt"><span id="bSym">₹</span><input id="bTotalIn" type="number" inputmode="decimal" min="0" placeholder="Not set"></div></div><button type="button" id="bEdit" aria-label="Edit monthly budget"></button></div>
+    <div class="bp-spent" id="bSpent"></div>
+    <div class="bp-seg" id="bSeg"></div>
+    <div class="bp-cap" id="bCap"></div>
+    <div class="bp-chips"><button type="button" id="bCopy">Copy last month</button><button type="button" id="bAvg">Use 3-month average</button></div>
   </div>
-  <div class="sec"><h3>By category</h3><span class="sub">Tap a limit to edit</span></div>
+  <div class="sec"><h3>Category limits</h3><span class="sub">Spent so far</span></div>
   <div class="panel" id="bCats" style="padding-block:2px"></div>
+  <div class="panel bp-roll"><div class="m"><b>Carry unused money forward</b><small>What's left of a category's limit is added to it next month.</small></div><button type="button" class="sw" id="bRoll" role="switch" aria-checked="false" aria-label="Carry unused money forward"></button></div>
 </section>
 
 <!-- MORE -->
@@ -515,7 +548,7 @@ input[type=number]{-moz-appearance:textfield}
 <script>
 {
 const DEMO=false;
-const APP_VER='3.9 Saffron · 14 Dec 2026';
+const APP_VER='4.0 Saffron · 14 Dec 2026';
 /* Paste your Firebase web config here (from Firebase console > Project settings > Your apps). Leave null for no cloud. */
 const FB_CONFIG={apiKey:"AIzaSyCwAagxeRNYkM-feSHM6DBPyM-wqhjMpiA",authDomain:"my-expenses-9293c.firebaseapp.com",projectId:"my-expenses-9293c",storageBucket:"my-expenses-9293c.firebasestorage.app",messagingSenderId:"1093867781606",appId:"1:1093867781606:web:0354fe86171f87ece36a27"};
 const $=id=>document.getElementById(id);
@@ -528,6 +561,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 /* ---------- icons ---------- */
 const P={
+ edit:'<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
  food:'<path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8a2 2 0 0 1-2 2M17 21V3c-2 1-3 4-3 7h3"/>',
  cart:'<circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h3l2.6 12.4a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L21 7H6"/>',
  bus:'<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M8 21v-4M16 21v-4"/>',
@@ -826,11 +860,11 @@ function renderHome(){
   {const L0=+S.bud.total||0;const fc=x=>x>=1e5?fmtS(x):fmt(x);$('hChip').innerHTML=L0?(L0>=exp?`${esc(fc(L0-exp))}<br>left`:`Over by<br>${esc(fc(exp-L0))}`):'Set<br>budget';}
   {const rows=byCat(mt,'exp'),tot=rows.reduce((a,r)=>a+r[1],0);const have=new Set(rows.map(r=>r[0]));
    S.cats.exp.forEach(c=>{if(rows.length<4&&!have.has(c)&&c!=='Other'){rows.push([c,0]);have.add(c)}});
-   $('hTiles').innerHTML=rows.slice(0,6).map(([c,v])=>{const l=+S.bud.cat[c]||0;const p=l?v/l*100:(tot?v/tot*100:0);const over=l&&v>l;
+   $('hTiles').innerHTML=rows.slice(0,6).map(([c,v])=>{const l=limOf(c,month);const p=l?v/l*100:(tot?v/tot*100:0);const over=l&&v>l;
      const lab=!v?'Nothing spent yet':l?(over?'over by '+fmt(v-l):Math.round(p)+'% of limit'):Math.round(p)+'% of spending';
      return `<button type="button" class="tile${over?' over':''}" data-tcat="${esc(c)}"><div class="fill" style="height:${Math.min(p,100)}%"></div><div class="c"><div class="ic">${svg(catIcon(c))}</div><b class="num">${esc(fmtFit(v))}</b><small>${esc(c)} · ${esc(lab)}</small></div></button>`}).join('');}
   let al='';
-  byCat(mt,'exp').map(([c,v])=>[c,v,+S.bud.cat[c]||0]).filter(x=>x[2]&&x[1]/x[2]>=.8).forEach(([c,v,l])=>{al+=`<div class="alert ${v>=l?'red':''}">${svg('warn')}<span class="sp">${v>=l?'Over budget on':'Close to budget on'} <b>${esc(c)}</b>: ${esc(fmt(v))} of ${esc(fmt(l))}</span></div>`});
+  byCat(mt,'exp').map(([c,v])=>[c,v,limOf(c,month)]).filter(x=>x[2]&&x[1]/x[2]>=.8).forEach(([c,v,l])=>{al+=`<div class="alert ${v>=l?'red':''}">${svg('warn')}<span class="sp">${v>=l?'Over budget on':'Close to budget on'} <b>${esc(c)}</b>: ${esc(fmt(v))} of ${esc(fmt(l))}</span></div>`});
   if(FB_CONFIG&&fbReady&&!user&&!S.hideSyncHint)al+=`<div class="alert info">${svg('cloud')}<span class="sp">Sign in with Google to keep your data safe in the cloud and synced across phones.</span><button class="pri" id="hSign" style="min-height:36px">Sign in</button></div>`;
   if(!(FB_CONFIG&&user)&&S.tx.length&&Date.now()-(S.lastBackup||0)>7*864e5)al+=`<div class="alert info">${svg('save')}<span class="sp">${S.lastBackup?'Last backup was over a week ago.':'Back up your data so you never lose it.'}</span><button class="pri" id="hBk" style="min-height:36px">Back up</button></div>`;
   $('hAlerts').innerHTML=al;const hs=$('hSign');if(hs)hs.onclick=signIn;const hb=$('hBk');if(hb)hb.onclick=backupJson;
@@ -1008,18 +1042,37 @@ async function stShareImage(){
   try{download(name,blob,'image/png');toast('Report image saved to Downloads')}catch(e){toast('Could not save the image')}
 }
 
+const prevM=m=>{const[y,mo]=m.split('-').map(Number);return dstr(new Date(y,mo-2,1)).slice(0,7)};
+function carryOf(c,m){if(!S.bud.roll)return 0;const l=+S.bud.cat[c]||0;if(!l)return 0;const pm=inMonth(prevM(m));if(!pm.some(t=>t.type==='exp'))return 0;return Math.max(0,l-pm.filter(t=>t.cat===c&&t.type==='exp').reduce((a,t)=>a+t.amt,0))}
+const limOf=(c,m)=>{const l=+S.bud.cat[c]||0;return l?l+carryOf(c,m):0};
 function renderBud(){
-  const mt=inMonth(month),exp=sumT(mt,'exp'),L=+S.bud.total||0,p=L?exp/L*100:0;
-  const col=p>=100?'var(--dn)':p>=80?'var(--warn)':'var(--acc)';
+  const mt=inMonth(month),exp=sumT(mt,'exp'),L=+S.bud.total||0;
+  $('bSym').textContent=S.cur;$('bEdit').innerHTML=svg('edit');
   if(document.activeElement!==$('bTotalIn'))$('bTotalIn').value=L||'';
-  $('bRing').innerHTML=`<div class="w">${ringSvg(p,4,col)}<div class="c"><span>Spent in ${esc(mName(month,1))}</span><b class="num">${esc(exp>=1e7?fmtS(exp):fmt(exp))}</b><span>${L?(exp<=L?esc(fmt(L-exp))+' left of '+esc(fmt(L)):'Over by '+esc(fmt(exp-L))):'No limit set'}</span></div></div>`;
+  $('bSpent').innerHTML=L?(exp<=L?`${esc(fmt(exp))} spent in ${esc(mName(month,1))} · <b class="num" style="color:var(--ink)">${esc(fmt(L-exp))}</b> left`:`${esc(fmt(exp))} spent in ${esc(mName(month,1))} · <b style="color:var(--dn)">over by ${esc(fmt(exp-L))}</b>`):`${esc(fmt(exp))} spent in ${esc(mName(month,1))}`;
+  const lim=S.cats.exp.map(c=>[c,+S.bud.cat[c]||0]).filter(x=>x[1]),plan=lim.reduce((a,x)=>a+x[1],0),base=Math.max(L,plan,1);
+  $('bSeg').innerHTML=lim.map(([c,l])=>`<i style="width:${l/base*100}%;background:${dcol('exp',c)}" title="${esc(c)}"></i>`).join('');
+  $('bSeg').style.display=plan||L?'':'none';
+  const n=lim.length;
+  $('bCap').innerHTML=!n?`<span>${L?'Give each category a limit below.':'Set a monthly budget, then give each category a limit.'}</span>`:`<span><b class="num">${esc(fmt(plan))}</b> planned in ${n} ${n===1?'category':'categories'}</span>`+(L?(plan<=L?`<span><b class="num">${esc(fmt(L-plan))}</b> free</span>`:`<span class="bad"><b class="num">${esc(fmt(plan-L))}</b> more than budget</span>`):'');
+  $('bRoll').setAttribute('aria-checked',S.bud.roll?'true':'false');
   if(document.activeElement&&document.activeElement.closest('#bCats'))return;
   const sp={};byCat(mt,'exp').forEach(([c,v])=>sp[c]=v);
-  $('bCats').innerHTML=S.cats.exp.map(c=>{const l=+S.bud.cat[c]||0,v=sp[c]||0,pp=l?v/l*100:0;
-    return `<div class="brow"><div class="row">${catIc('exp',c)}<div class="sp" style="font-weight:600;line-height:1.25">${esc(c)}<small class="sub" style="display:block;font-weight:500">${esc(fmt(v))} spent${l?` · ${pp>=100?'over':esc(fmt(l-v))+' left'}`:''}</small></div><input data-c="${esc(c)}" type="number" inputmode="decimal" min="0" placeholder="Limit" value="${l||''}" aria-label="${esc(c)} limit"></div>${l?`<div class="bar"><i class="${barCls(pp)}" style="width:${Math.min(pp,100)}%"></i></div>`:''}</div>`}).join('');
+  $('bCats').innerHTML=S.cats.exp.map(c=>{const b=+S.bud.cat[c]||0,cy=carryOf(c,month),l=b?b+cy:0,v=sp[c]||0,pp=l?v/l*100:0,over=l&&v>l;
+    const sub=`${esc(fmt(v))} spent`+(l?(over?' · over by '+esc(fmt(v-l)):' · '+esc(fmt(l-v))+' left'):'')+(cy?` · +${esc(fmt(cy))} carried`:'');
+    return `<div class="bp-row">${catIc('exp',c)}<div class="m"><span>${esc(c)}</span><small class="${over?'over':''}">${sub}</small>${l?`<div class="bar"><i style="width:${Math.min(pp,100)}%;background:${over?'var(--dn)':pp>=80?'var(--warn)':dcol('exp',c)}"></i></div>`:''}</div><input data-c="${esc(c)}" type="number" inputmode="decimal" min="0" placeholder="Limit" value="${b||''}" aria-label="${esc(c)} limit"></div>`}).join('');
 }
 $('bTotalIn').addEventListener('change',()=>{S.bud.total=Math.max(0,+$('bTotalIn').value||0);save();renderBud();toast('Budget saved')});
 $('bCats').addEventListener('change',e=>{const c=e.target.dataset.c;if(c==null)return;const v=Math.max(0,+e.target.value||0);if(v)S.bud.cat[c]=v;else delete S.bud.cat[c];save();e.target.blur();renderBud();toast('Budget saved')});
+$('bEdit').onclick=()=>{const i=$('bTotalIn');i.focus();try{i.select()}catch(e){}};
+$('bRoll').onclick=()=>{S.bud.roll=!S.bud.roll;save();render();toast(S.bud.roll?'Unused money will carry forward':'Carry forward turned off')};
+function spendBy(ms){const o={};ms.forEach(m=>inMonth(m).forEach(t=>{if(t.type==='exp')o[t.cat]=(o[t.cat]||0)+t.amt}));return o}
+async function setLimits(o,div,label){const r=Object.entries(o).map(([c,v])=>[c,Math.ceil(v/div/100)*100]).filter(x=>x[1]>0&&S.cats.exp.includes(x[0]));
+  if(!r.length){toast('No spending found for '+label);return}
+  if(!await ask({title:'Replace your category limits?',msg:`Limits will be set from ${label}, rounded up to the nearest 100. ${r.length} ${r.length===1?'category':'categories'} get a limit and the rest are cleared.`,ok:'Replace',icon:'edit'}))return;
+  S.bud.cat=Object.fromEntries(r);save();render();toast('Limits updated')}
+$('bCopy').onclick=()=>{const pm=prevM(month);setLimits(spendBy([pm]),1,mName(pm)+' spending')};
+$('bAvg').onclick=()=>{const a=prevM(month),b=prevM(a),c=prevM(b),ms=[a,b,c].filter(m=>inMonth(m).some(t=>t.type==='exp'));if(!ms.length){toast('No spending in the last 3 months');return}setLimits(spendBy(ms),ms.length,`your average over ${ms.length===3?'the last 3 months':ms.length+' month'+(ms.length>1?'s':'')}`)};
 
 let themePref='system';try{themePref=localStorage.getItem('emTheme')||(DEMO?'dark':'system')}catch(e){}
 function applyTheme(){const d=themePref==='dark'||(themePref==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
@@ -1129,7 +1182,7 @@ $('bkFile').onchange=()=>{const f=$('bkFile').files[0];if(!f)return;const r=new 
     const clean={v:2,tx:d.tx.filter(t=>t&&['exp','inc','tr','inv','red'].includes(t.type)&&+t.amt>0).map(t=>({id:String(t.id||uid()),type:t.type,amt:+t.amt,date:ok(t.date)?t.date:today(),cat:String(t.cat||'Other'),acc:String(t.acc||''),to:String(t.to||''),note:String(t.note||''),ts:+t.ts||0,...(t.rec?{rec:String(t.rec)}:{})})),
       accs:d.accs.map(a=>({id:String(a.id),name:String(a.name),open:+a.open||0})),
       cats:{exp:(d.cats&&d.cats.exp||DEFEXP).map(String),inc:(d.cats&&d.cats.inc||DEFINC).map(String),inv:(d.cats&&d.cats.inv||DEFINV).map(String)},
-      bud:{total:+(d.bud&&d.bud.total)||0,cat:Object.fromEntries(Object.entries(d.bud&&d.bud.cat||{}).map(([k,v])=>[String(k),+v||0]))},
+      bud:{roll:!!(d.bud&&d.bud.roll),total:+(d.bud&&d.bud.total)||0,cat:Object.fromEntries(Object.entries(d.bud&&d.bud.cat||{}).map(([k,v])=>[String(k),+v||0]))},
       rec:(d.rec||[]).map(x=>({id:String(x.id),type:x.type,amt:+x.amt,cat:String(x.cat||''),acc:String(x.acc||''),to:String(x.to||''),note:String(x.note||''),freq:x.freq,next:String(x.next)})).filter(x=>'dwmy'.includes(x.freq)&&ok(x.next)),
       cur:String(d.cur||'₹').slice(0,5),curCode:String(d.curCode||(d.cur==='₹'||!d.cur?'INR':'')),lastBackup:Date.now(),catsV:d.catsV||0,ccol:d.ccol&&typeof d.ccol==='object'?Object.fromEntries(Object.entries(d.ccol).map(([k,v])=>[String(k),+v||0])):{},pins:d.pins&&typeof d.pins==='object'?Object.fromEntries(['exp','inc','inv'].map(k=>[k,(Array.isArray(d.pins[k])?d.pins[k]:[]).map(String)])):{}};
     if((clean.catsV||0)<4)addDefaults(clean);
@@ -1277,7 +1330,7 @@ function applyMeta(m,union){
     if(m.bud&&+m.bud.total&&!+S.bud.total)S.bud.total=+m.bud.total;
     if(m.bud&&m.bud.cat)Object.entries(m.bud.cat).forEach(([k,v])=>{if(!S.bud.cat[k])S.bud.cat[k]=+v});
   }else{
-    if(m.accs)S.accs=A(m.accs);if(m.cats)S.cats={exp:A(m.cats.exp),inc:A(m.cats.inc),inv:A(m.cats.inv).length?A(m.cats.inv):(S.cats.inv||[...DEFINV])};if(m.bud)S.bud={total:+m.bud.total||0,cat:m.bud.cat||{}};if(m.rec)S.rec=A(m.rec);if(m.cur)S.cur=String(m.cur);if(m.curCode!=null)S.curCode=String(m.curCode);if(m.pins)S.pins=m.pins;if(m.ccol)S.ccol=m.ccol;
+    if(m.accs)S.accs=A(m.accs);if(m.cats)S.cats={exp:A(m.cats.exp),inc:A(m.cats.inc),inv:A(m.cats.inv).length?A(m.cats.inv):(S.cats.inv||[...DEFINV])};if(m.bud)S.bud={total:+m.bud.total||0,cat:m.bud.cat||{},roll:!!m.bud.roll};if(m.rec)S.rec=A(m.rec);if(m.cur)S.cur=String(m.cur);if(m.curCode!=null)S.curCode=String(m.curCode);if(m.pins)S.pins=m.pins;if(m.ccol)S.ccol=m.ccol;
     S.mu=+m.u||0;metaHash=JSON.stringify([S.accs,S.cats,S.bud,S.rec,S.cur,S.curCode,S.pins,S.ccol]);
   }}
 /* one sync pass: pull meta, pull changed transactions, push local changes. No live listeners. */
