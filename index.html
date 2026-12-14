@@ -242,6 +242,9 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
 .x{background:transparent;color:var(--sub);min-width:40px;padding:0}
 .add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;padding:10px 16px 14px}
 .catg{display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px 12px}
+.catg .cc{background:var(--bg);color:var(--ink);border-radius:14px;min-height:40px;padding:0 2px 0 6px;display:flex;align-items:center;gap:4px;font-weight:600;font-size:13px}
+.catg .cc .x{min-width:34px;min-height:36px;color:var(--sub)}
+.catg .ic{width:28px;height:28px;border-radius:9px}.catg .ic svg{width:16px;height:16px}
 .catg button{background:var(--bg);color:var(--ink);border-radius:14px;min-height:40px;padding:0 10px 0 6px;display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px}
 .catg .ic{width:28px;height:28px;border-radius:9px}.catg .ic svg{width:16px;height:16px}
 </style>
@@ -251,6 +254,8 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
   <div class="grp"><h4>Repeating payments</h4><div id="mRec"></div></div>
   <div class="grp"><h4>Categories</h4>
     <div style="padding:8px 16px 0"><div class="seg" id="mCatType"></div></div>
+    <p class="sub" style="margin:10px 16px 0">Pinned categories always show first when you tap +. Tap the pin to add or remove.</p>
+    <div id="mPins"></div>
     <div class="catg" id="mCats"></div>
     <div class="add" style="grid-template-columns:minmax(0,1fr) auto;padding-top:0"><input id="ncName" placeholder="New category" maxlength="20"><button class="pri" id="ncAdd">Add</button></div></div>
   <div class="grp" id="mSyncG"><h4>Cloud sync</h4><div id="mSync"></div></div>
@@ -357,7 +362,7 @@ input[type=number]{-moz-appearance:textfield}
 <script>
 {
 const DEMO=false;
-const APP_VER='3.2 Saffron · 14 Dec 2026';
+const APP_VER='3.3 Saffron · 14 Dec 2026';
 /* Paste your Firebase web config here (from Firebase console > Project settings > Your apps). Leave null for no cloud. */
 const FB_CONFIG={apiKey:"AIzaSyCwAagxeRNYkM-feSHM6DBPyM-wqhjMpiA",authDomain:"my-expenses-9293c.firebaseapp.com",projectId:"my-expenses-9293c",storageBucket:"my-expenses-9293c.firebasestorage.app",messagingSenderId:"1093867781606",appId:"1:1093867781606:web:0354fe86171f87ece36a27"};
 const $=id=>document.getElementById(id);
@@ -397,6 +402,8 @@ const P={
  pie:'<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
+ pin:'<path d="M9 4h6l-1 6 4 3v2H6v-2l4-3zM12 15v6"/>',
+ up2:'<path d="M12 19V5M6 11l6-6 6 6"/>',
  stock:'<path d="M7 3v18M17 3v18"/><rect x="5" y="7" width="4" height="7" rx="1"/><rect x="15" y="10" width="4" height="6" rx="1"/>',
  piggy:'<path d="M19 10c-1-3.5-4-5.5-8-5.5-5 0-8 3-8 6.8 0 2.2 1.2 4 3 5.1V20h3v-2h4v2h3v-3.3c1-.6 1.9-1.6 2.4-2.7H21v-4z"/><path d="M15 9.5h.01M9 6.5c1-.4 2-.5 3-.4"/>',
  goldbar:'<path d="M3 20l2.2-6h6.6L14 20zM10 20l2.2-6h6.6L21 20zM6.5 14l2.2-6h6.6l2.2 6"/>',
@@ -434,6 +441,7 @@ const DEFEXP=['Food','Groceries','Transport','Shopping','Bills','Rent','Health',
 const DEFINV=['SIP / Mutual funds','Stocks','FD / RD','Gold','PPF / NPS','Crypto','Other investments'];
 const INVSET=new Set(DEFINV.concat(['Savings & investments']));
 const ck=t=>t==='red'?'inv':t;
+const pinsOf=k=>((S.pins||{})[k]||[]).filter(c=>(S.cats[k]||[]).includes(c));
 const DEFINC=['Salary','Bonus','Pocket money','Freelance','Interest','Dividends','Investment returns','Cashback & rewards','Gift','Refund','Sold items','Other'];
 function addDefaults(s){
   s.cats.inv=s.cats.inv||[];
@@ -483,7 +491,7 @@ function idbReadAll(d){return new Promise((res,rej)=>{const t=d.transaction(['tx
   t.oncomplete=()=>res(o);t.onerror=()=>rej(t.error)})}
 let metaHash=null;
 function save(np){
-  const h=JSON.stringify([S.accs,S.cats,S.bud,S.rec,S.cur]);
+  const h=JSON.stringify([S.accs,S.cats,S.bud,S.rec,S.cur,S.pins]);
   if(h!==metaHash){if(metaHash!==null)S.mu=Date.now();metaHash=h}
   if(!np)schedulePush();
   if(!DB.db){try{localStorage.setItem('em2',JSON.stringify(S))}catch(e){toast('Could not save — storage is full or blocked')}return Promise.resolve()}
@@ -662,7 +670,9 @@ function renderMore(){
   const fq={d:'Daily',w:'Weekly',m:'Monthly',y:'Yearly'};
   $('mRec').innerHTML=S.rec.length?S.rec.map(r=>`<div class="it">${r.type==='tr'?`<div class="ic">${svg('tr')}</div>`:catIc(r.type,r.cat)}<div class="m">${esc(r.note||r.cat)}<small>${fq[r.freq]} · ${r.type==='inc'?'+':r.type==='exp'?'−':''}${esc(fmt(r.amt))} · next ${esc(relDay(r.next))}</small></div><button class="ghost" data-delrec="${esc(r.id)}" style="min-height:36px">Stop</button></div>`).join(''):'<div class="it"><span class="sub">None yet. Choose "Repeat" when adding a transaction.</span></div>';
   $('mCatType').innerHTML=[['exp','Expense'],['inc','Income'],['inv','Invest']].map(([k,l])=>`<button class="${catTab===k?'on':''}" data-k="${k}">${l}</button>`).join('');
-  $('mCats').innerHTML=S.cats[catTab].map(c=>`<button data-delcat="${esc(c)}" aria-label="Remove ${esc(c)}">${catIc(catTab,c)}${esc(c)}${svg('x','width:14px;height:14px;color:var(--sub)')}</button>`).join('');
+  {const pins=pinsOf(catTab);
+   $('mPins').innerHTML=pins.length?`<div style="padding:8px 16px 0">${pins.map((c,i)=>`<div class="row" style="padding:6px 0;gap:10px">${catIc(catTab,c)}<b class="sp" style="font-size:14px">${esc(c)}</b><button class="x" data-pup="${esc(c)}" aria-label="Move ${esc(c)} up" ${i?'':'disabled style="opacity:.3"'}>${svg('up2')}</button><button class="x" data-ppin="${esc(c)}" aria-label="Unpin ${esc(c)}" style="color:var(--acc)">${svg('pin')}</button></div>`).join('')}</div>`:'';
+   $('mCats').innerHTML=S.cats[catTab].filter(c=>!pins.includes(c)).map(c=>`<span class="cc">${catIc(catTab,c)}<span>${esc(c)}</span><button class="x" data-ppin="${esc(c)}" aria-label="Pin ${esc(c)}">${svg('pin','width:16px;height:16px')}</button><button class="x" data-delcat="${esc(c)}" aria-label="Remove ${esc(c)}">${svg('x','width:14px;height:14px')}</button></span>`).join('');}
   if(document.activeElement!==$('mCur'))$('mCur').value=S.cur;
   $('mBackInfo').textContent=`${S.tx.length} transactions · last backup ${S.lastBackup?new Date(S.lastBackup).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'never'}`;
   const where=DB.db?'Database':'Basic storage';
@@ -671,10 +681,13 @@ function renderMore(){
 }
 $('mTheme').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;themePref=b.dataset.th;try{localStorage.setItem('emTheme',themePref)}catch(e){}applyTheme();renderMore()});
 $('mCatType').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){catTab=b.dataset.k;renderMore()}});
+function togglePin(c){S.pins=S.pins||{};const a=S.pins[catTab]=(S.pins[catTab]||[]).filter(x=>(S.cats[catTab]||[]).includes(x));const i=a.indexOf(c);if(i>=0){a.splice(i,1);toast(`${c} unpinned`)}else{a.push(c);toast(`${c} pinned`)}save();renderMore()}
+document.addEventListener('click',e=>{const p=e.target.closest('[data-ppin]');if(p){togglePin(p.dataset.ppin);return}
+  const u=e.target.closest('[data-pup]');if(u&&!u.disabled){const a=S.pins[catTab];const i=a.indexOf(u.dataset.pup);if(i>0){[a[i-1],a[i]]=[a[i],a[i-1]];save();renderMore()}}});
 $('mCats').addEventListener('click',async e=>{const b=e.target.closest('[data-delcat]');if(!b)return;const c=b.dataset.delcat;
   if(S.cats[catTab].length<=1)return toast('Keep at least one category');
   if(!await ask({title:`Remove "${c}"?`,msg:'Old transactions keep this category name.',ok:'Remove',danger:true,icon:'x'}))return;
-  S.cats[catTab]=S.cats[catTab].filter(x=>x!==c);delete S.bud.cat[c];save();renderMore()});
+  S.cats[catTab]=S.cats[catTab].filter(x=>x!==c);delete S.bud.cat[c];if(S.pins&&S.pins[catTab])S.pins[catTab]=S.pins[catTab].filter(x=>x!==c);save();renderMore()});
 $('ncAdd').onclick=()=>{const c=$('ncName').value.trim();if(!c)return;if(S.cats[catTab].includes(c))return toast('Already exists');S.cats[catTab].push(c);$('ncName').value='';save();renderMore();toast('Category added')};
 $('naAdd').onclick=()=>{const n=$('naName').value.trim();if(!n)return toast('Enter an account name');S.accs.push({id:uid(),name:n,open:+$('naOpen').value||0});$('naName').value='';$('naOpen').value='';save();renderMore();toast('Account added')};
 $('mAccs').addEventListener('change',e=>{const id=e.target.dataset.open;if(!id)return;const a=S.accs.find(x=>x.id===id);if(a){a.open=+e.target.value||0;save();renderMore();toast('Opening balance saved')}});
@@ -696,7 +709,7 @@ async function wipeAll(){
   }
   S.del=S.del||{};ids.forEach(id=>{S.del[id]=now});
   const f=fresh();S.tx=[];S.accs=f.accs;S.cats=f.cats;S.bud=f.bud;S.rec=[];
-  metaHash=JSON.stringify([S.accs,S.cats,S.bud,S.rec,S.cur]);S.mu=now;
+  metaHash=JSON.stringify([S.accs,S.cats,S.bud,S.rec,S.cur,S.pins]);S.mu=now;
   await save(true);
   if(cloud)await syncNow();
   if(tab!=='home')go('home');else render();
@@ -732,13 +745,14 @@ function fillForm(){
   $('fDirW').style.display=formType==='inv'?'':'none';$('fDir').innerHTML=[['inv','Put money in'],['red','Take money out']].map(([k,l])=>`<button type="button" class="${formDir===k?'on':''}" data-d="${k}">${l}</button>`).join('');
   $('fCatWrap').style.display=tr?'none':'';$('fToWrap').style.display=tr?'':'none';$('fAccL').textContent=tr?'From account':'Account';
   $('fCur').textContent=S.cur;
-  if(!tr){S.cats.inv=S.cats.inv||[...DEFINV];const l=S.cats[formType];if(!l.includes(formCat))formCat=l[0];
+  if(!tr){S.cats.inv=S.cats.inv||[...DEFINV];const l=S.cats[formType];if(!l.includes(formCat))formCat=pinsOf(formType)[0]||l[0];
     /* main = 7 most used (then list order); the rest behind More */
     const use={};S.tx.forEach(t=>{if(ck(t.type)===formType)use[t.cat]=(use[t.cat]||0)+1});
-    const ord=[...l].sort((a,b)=>(use[b]||0)-(use[a]||0)||l.indexOf(a)-l.indexOf(b));
-    let show=catsOpen||ord.length<=8?ord:ord.slice(0,7);
+    const pins=pinsOf(formType),rest=l.filter(c=>!pins.includes(c)).sort((a,b)=>(use[b]||0)-(use[a]||0)||l.indexOf(a)-l.indexOf(b));
+    const ord=[...pins,...rest],top=Math.max(7,pins.length);
+    let show=catsOpen||ord.length<=top+1?ord:ord.slice(0,top);
     if(!catsOpen&&!show.includes(formCat))show=[...show.slice(0,6),formCat];
-    const tile=c=>`<button type="button" class="${c===formCat?'on':''}" data-c="${esc(c)}">${catIc(formType,c)}<span>${esc(c)}</span></button>`;
+    const tile=c=>`<button type="button" class="${c===formCat?'on':''}" data-c="${esc(c)}" style="position:relative">${pins.includes(c)?`<i style="position:absolute;top:5px;right:6px;color:var(--acc)">${svg('pin','width:12px;height:12px')}</i>`:''}${catIc(formType,c)}<span>${esc(c)}</span></button>`;
     const more=ord.length>8?`<button type="button" data-more="1"><div class="ic" style="background:var(--accs);color:var(--acc)">${svg(catsOpen?'up':'grid')}</div><span>${catsOpen?'Less':'More ('+(ord.length-show.length)+')'}</span></button>`:'';
     $('fCats').innerHTML=show.map(tile).join('')+more}
   const o=S.accs.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
@@ -858,11 +872,12 @@ function applyMeta(m,union){
     A(m.accs).forEach(a=>{if(!S.accs.some(b=>b.id===a.id))S.accs.push(a)});
     ['exp','inc','inv'].forEach(k=>{S.cats[k]=S.cats[k]||[]});['exp','inc','inv'].forEach(k=>A(m.cats&&m.cats[k]).forEach(c=>{if(!S.cats[k].includes(c)){const o=S.cats[k].indexOf('Other');o<0?S.cats[k].push(c):S.cats[k].splice(o,0,c)}}));
     A(m.rec).forEach(r=>{if(!S.rec.some(b=>b.id===r.id))S.rec.push(r)});
+    if(m.pins){S.pins=S.pins||{};['exp','inc','inv'].forEach(k=>A(m.pins[k]).forEach(c=>{S.pins[k]=S.pins[k]||[];if(!S.pins[k].includes(c))S.pins[k].push(c)}))}
     if(m.bud&&+m.bud.total&&!+S.bud.total)S.bud.total=+m.bud.total;
     if(m.bud&&m.bud.cat)Object.entries(m.bud.cat).forEach(([k,v])=>{if(!S.bud.cat[k])S.bud.cat[k]=+v});
   }else{
-    if(m.accs)S.accs=A(m.accs);if(m.cats)S.cats={exp:A(m.cats.exp),inc:A(m.cats.inc),inv:A(m.cats.inv).length?A(m.cats.inv):(S.cats.inv||[...DEFINV])};if(m.bud)S.bud={total:+m.bud.total||0,cat:m.bud.cat||{}};if(m.rec)S.rec=A(m.rec);if(m.cur)S.cur=String(m.cur);
-    S.mu=+m.u||0;metaHash=JSON.stringify([S.accs,S.cats,S.bud,S.rec,S.cur]);
+    if(m.accs)S.accs=A(m.accs);if(m.cats)S.cats={exp:A(m.cats.exp),inc:A(m.cats.inc),inv:A(m.cats.inv).length?A(m.cats.inv):(S.cats.inv||[...DEFINV])};if(m.bud)S.bud={total:+m.bud.total||0,cat:m.bud.cat||{}};if(m.rec)S.rec=A(m.rec);if(m.cur)S.cur=String(m.cur);if(m.pins)S.pins=m.pins;
+    S.mu=+m.u||0;metaHash=JSON.stringify([S.accs,S.cats,S.bud,S.rec,S.cur,S.pins]);
   }}
 /* one sync pass: pull meta, pull changed transactions, push local changes. No live listeners. */
 let syncing=false,again=false;
@@ -890,7 +905,7 @@ async function pushOps(base){
   S.tx.forEach(t=>{const u=+t.u||+t.ts||1;if(u>since)ops.push([base.collection('tx').doc(t.id),{...clean(t),u,su:ST}])});
   Object.entries(S.del||{}).forEach(([id,u])=>{if(u>since)ops.push([base.collection('tx').doc(id),{id,del:true,u,su:ST}])});
   if(!S.mu)S.mu=start;
-  if(S.mu>since)ops.push([base.collection('meta').doc('state'),{...clean({accs:S.accs,cats:S.cats,bud:S.bud,rec:S.rec,cur:S.cur}),u:S.mu,su:ST}]);
+  if(S.mu>since)ops.push([base.collection('meta').doc('state'),{...clean({accs:S.accs,cats:S.cats,bud:S.bud,rec:S.rec,cur:S.cur,pins:S.pins||{}}),u:S.mu,su:ST}]);
   for(let i=0;i<ops.length;i+=400){const b=fs.batch();ops.slice(i,i+400).forEach(([r,d])=>b.set(r,d));await b.commit()}
   S.sync.lastPush=start-1}
 let pushTimer=null;
