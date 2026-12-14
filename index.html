@@ -7,16 +7,24 @@
 <meta name="claude:search" content="A personal expense manager app in a polished indigo finance style. Track expenses, income and transfers across accounts, set monthly and category budgets, see category donut charts, monthly trends and insights, set repeating payments, and back up or restore data. Works like a banking or money manager app on a phone.">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#262a6b">
+<script>(()=>{let m='system';try{m=localStorage.getItem('emTheme')||(window.DEMO_DARK?'dark':'system')}catch(e){}
+const d=m==='dark'||(m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.mode=d?'dark':'light'})()</script>
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#f5f6fa;--card:#fff;--ink:#191c2c;--sub:#6a6f86;--line:#eceef5;--ind:#262a6b;--acc:#4b51c9;--accs:#eceefe;--up:#16855b;--dn:#d1435b;--warn:#d9822b}
+:root{color-scheme:light;--seg:#e7e9f3;--soft2:#c9ccf3;--dbg:#fdecef;--dtx:#9b2238;--wbg:#fff4e8;--wtx:#8a4b0f;--itx:#262a6b;--spent:#f0a0ae;--bg:#f5f6fa;--card:#fff;--ink:#191c2c;--sub:#6a6f86;--line:#eceef5;--ind:#262a6b;--acc:#4b51c9;--accs:#eceefe;--up:#16855b;--dn:#d1435b;--warn:#d9822b}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+:root[data-mode=dark]{color-scheme:dark;--bg:#0e1022;--card:#181b31;--ink:#e9ebf8;--sub:#9a9fc0;--line:#272b48;--ind:#1b1e4f;--acc:#7c82ff;--accs:#262a5e;--up:#41d08f;--dn:#ff6f86;--warn:#f2a65a;--seg:#22263f;--soft2:#3b4080;--dbg:#3a1822;--dtx:#ffadb9;--wbg:#3a2a14;--wtx:#f6c98a;--itx:#cdd0ff;--spent:#c4607a}
+.ic.cat{background:var(--cb);color:var(--c)}
+[data-mode=dark] .ic.cat{background:color-mix(in srgb,var(--c) 24%,transparent);color:color-mix(in srgb,var(--c) 55%,#fff)}
+[data-mode=dark] .float{box-shadow:0 10px 30px rgba(0,0,0,.45)}
+[data-mode=dark] #toast{background:#2c3070}
+[data-mode=dark] nav{border-top-color:#22263f}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Plus Jakarta Sans",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 button{min-height:44px;border-radius:12px;border:0;cursor:pointer;padding:0 14px;background:var(--accs);color:var(--acc);font-weight:600}
-input,select{min-height:46px;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:#fff;width:100%}
+input,select{min-height:46px;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);width:100%}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .num{font-variant-numeric:tabular-nums}
@@ -29,7 +37,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .link{background:none;color:var(--acc);min-height:32px;padding:0 4px;font-size:13px}
 .pri{background:var(--acc);color:#fff}
 .ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
-.danger{background:#fdecef;color:var(--dn)}
+.danger{background:var(--dbg);color:var(--dn)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -77,16 +85,16 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
 <main>
 <!-- HOME -->
 <style>
-.float{margin:-52px 0 0;position:relative;z-index:6;background:#fff;border-radius:20px;padding:14px 16px;box-shadow:0 10px 30px rgba(38,42,107,.13);display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.float{margin:-52px 0 0;position:relative;z-index:6;background:var(--card);border-radius:20px;padding:14px 16px;box-shadow:0 10px 30px rgba(38,42,107,.13);display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .float>div+div{border-left:1px solid var(--line);padding-left:14px}
 .float span{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}
 .float b{font-size:18px;display:block}
 .ring{display:flex;gap:14px;align-items:center}
 .ring svg{width:52px;height:52px;transform:rotate(-90deg);flex:none}
 .ring .m{flex:1;font-weight:700;line-height:1.3}.ring .m small{display:block;font-weight:500;color:var(--sub);font-size:12px}
-.alert{border-radius:16px;padding:12px 14px;margin:12px 0;font-size:14px;display:flex;gap:10px;align-items:center;background:#fff4e8;color:#8a4b0f}
-.alert.red{background:#fdecef;color:#9b2238}
-.alert.info{background:var(--accs);color:var(--ind)}
+.alert{border-radius:16px;padding:12px 14px;margin:12px 0;font-size:14px;display:flex;gap:10px;align-items:center;background:var(--wbg);color:var(--wtx)}
+.alert.red{background:var(--dbg);color:var(--dtx)}
+.alert.info{background:var(--accs);color:var(--itx)}
 .acc{display:flex;gap:12px;align-items:center;padding:10px 0}.acc+.acc{border-top:1px solid var(--line)}
 .acc .ic{background:var(--accs);color:var(--acc)}
 .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none}
@@ -115,11 +123,11 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
 .search svg{position:absolute;left:12px;top:13px;color:var(--sub)}
 .search input{padding-left:40px;border-color:transparent}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
-.chip{min-height:36px;border-radius:18px;padding:0 14px;font-size:13px;background:#fff;color:var(--ink);border:1px solid var(--line);flex:none;font-weight:600}
+.chip{min-height:36px;border-radius:18px;padding:0 14px;font-size:13px;background:var(--card);color:var(--ink);border:1px solid var(--line);flex:none;font-weight:600}
 .chip.on{background:var(--ind);color:#fff;border-color:var(--ind)}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
-.sum div{background:#fff;border-radius:14px;padding:10px 12px}
+.sum div{background:var(--card);border-radius:14px;padding:10px 12px}
 .sum span{font-size:11px;color:var(--sub);display:block}.sum b{font-size:15px}
 .day{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin:16px 4px 6px;font-weight:600}
 </style>
@@ -133,24 +141,24 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
 
 <!-- STATS -->
 <style>
-.seg{display:grid;grid-template-columns:1fr 1fr;background:#e7e9f3;border-radius:14px;padding:4px;gap:4px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--seg);border-radius:14px;padding:4px;gap:4px}
 .seg button{background:transparent;color:var(--sub);min-height:38px;border-radius:10px}
-.seg button.on{background:#fff;color:var(--ind);box-shadow:0 1px 4px rgba(38,42,107,.12)}
+.seg button.on{background:var(--card);color:var(--itx);box-shadow:0 1px 4px rgba(38,42,107,.12)}
 .donut{display:flex;flex-direction:column;align-items:center;gap:14px}
 .donut>svg{width:200px;height:200px}
 .legend{width:100%}
 .legend .r{display:flex;gap:10px;align-items:center;padding:8px 0}.legend .r+.r{border-top:1px solid var(--line)}
 .legend .bar{height:5px;background:var(--line);border-radius:3px;margin-top:5px}.legend .bar i{display:block;height:100%;border-radius:3px}
 .ins{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.ins div{background:#fff;border-radius:16px;padding:12px 14px}
+.ins div{background:var(--card);border-radius:16px;padding:12px 14px}
 .ins span{font-size:12px;color:var(--sub);display:block}.ins b{font-size:18px;overflow-wrap:anywhere}
 .cols{display:flex;align-items:flex-end;gap:8px;height:160px}
 .cols .c{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%}
 .cols .p{flex:1;display:flex;gap:3px;align-items:flex-end;width:100%;justify-content:center}
 .cols .p i{width:40%;max-width:14px;border-radius:5px 5px 2px 2px;min-height:3px}
-.cols span{font-size:11px;color:var(--sub)}.cols .c.on span{color:var(--ind);font-weight:700}
+.cols span{font-size:11px;color:var(--sub)}.cols .c.on span{color:var(--itx);font-weight:700}
 .daily{display:flex;align-items:flex-end;gap:2px;height:100px}
-.daily i{flex:1;background:#c9ccf3;border-radius:3px 3px 0 0;min-height:2px}.daily i.t{background:var(--acc)}
+.daily i{flex:1;background:var(--soft2);border-radius:3px 3px 0 0;min-height:2px}.daily i.t{background:var(--acc)}
 .key{display:flex;gap:16px;font-size:12px;color:var(--sub);margin-top:10px}
 .key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 </style>
@@ -160,7 +168,7 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
   <div class="sec"><h3>Insights</h3></div>
   <div class="ins" id="sIns"></div>
   <div class="sec"><h3>Last 6 months</h3></div>
-  <div class="panel"><div class="cols" id="sMonths"></div><div class="key"><span><i style="background:var(--acc)"></i>Income</span><span><i style="background:#f0a0ae"></i>Spent</span></div></div>
+  <div class="panel"><div class="cols" id="sMonths"></div><div class="key"><span><i style="background:var(--acc)"></i>Income</span><span><i style="background:var(--spent)"></i>Spent</span></div></div>
   <div class="sec"><h3>Daily spending</h3><span class="sub" id="sDailyMax"></span></div>
   <div class="panel"><div class="daily" id="sDaily"></div><div class="row sub" style="margin-top:6px"><span class="sp">1</span><span id="sDailyEnd"></span></div></div>
 </section>
@@ -189,7 +197,7 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
 
 <!-- MORE -->
 <style>
-.grp{background:#fff;border-radius:18px;margin:12px 0;overflow:hidden}
+.grp{background:var(--card);border-radius:18px;margin:12px 0;overflow:hidden}
 .grp h4{margin:0;padding:14px 16px 4px;font-size:13px;color:var(--sub);font-weight:600}
 .it{display:flex;gap:12px;align-items:center;padding:10px 16px;min-height:56px}
 .it+.it{border-top:1px solid var(--line)}
@@ -199,7 +207,7 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
 .x{background:transparent;color:var(--sub);min-width:40px;padding:0}
 .add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;padding:10px 16px 14px}
 .catg{display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px 12px}
-.catg button{background:#f5f6fa;color:var(--ink);border-radius:14px;min-height:40px;padding:0 10px 0 6px;display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px}
+.catg button{background:var(--bg);color:var(--ink);border-radius:14px;min-height:40px;padding:0 10px 0 6px;display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px}
 .catg .ic{width:28px;height:28px;border-radius:9px}.catg .ic svg{width:16px;height:16px}
 </style>
 <section data-tab="more">
@@ -218,9 +226,10 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
     <input type="file" id="bkFile" accept=".json,application/json" hidden>
   </div>
   <div class="grp"><h4>Settings</h4>
+    <div class="it"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></div><div class="m">Appearance</div><div class="seg" id="mTheme" style="grid-template-columns:repeat(3,auto);min-width:0"></div></div>
     <div class="it"><div class="ic"><svg class="i"><path d="M7 4h10M7 9h10M7 4c6 0 6 10 0 10l8 7"/></svg></div><div class="m">Currency symbol</div><input id="mCur" maxlength="4" style="width:70px;text-align:center"></div>
     <div class="it"><div class="ic"><svg class="i"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></div><div class="m">Storage<small id="mPersist">Checking…</small></div></div>
-    <div class="it"><div class="ic" style="background:#fdecef;color:var(--dn)"><svg class="i"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></div><div class="m">Delete all data<small>Cannot be undone</small></div><button class="danger" id="mWipe">Delete</button></div>
+    <div class="it"><div class="ic" style="background:var(--dbg);color:var(--dn)"><svg class="i"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></div><div class="m">Delete all data<small>Cannot be undone</small></div><button class="danger" id="mWipe">Delete</button></div>
   </div>
   <p class="sub" style="text-align:center;margin:18px 0">My expenses · data stays on this phone</p>
 </section>
@@ -228,10 +237,10 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
 
 <!-- BOTTOM NAV -->
 <style>
-nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);z-index:7;padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);z-index:7;padding-bottom:env(safe-area-inset-bottom)}
 nav .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(2,1fr) 72px repeat(3,1fr)}
 nav button{background:transparent;border-radius:0;min-height:62px;font-size:11px;color:#9196ad;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;font-weight:600}
-nav button.on{color:var(--ind)}
+nav button.on{color:var(--itx)}
 nav button.on svg{stroke-width:2.2}
 #fab{position:relative;top:-18px;width:58px;height:58px;border-radius:50%;background:var(--acc);color:#fff;border:4px solid var(--bg);box-shadow:0 8px 20px rgba(75,81,201,.38);justify-self:center;min-height:0;padding:0;display:grid;place-items:center}
 #fab svg{width:26px;height:26px;stroke-width:2.2}
@@ -243,7 +252,7 @@ nav button.on svg{stroke-width:2.2}
 #sheet{position:fixed;inset:0;background:rgba(25,28,44,.5);display:none;z-index:20;align-items:flex-end;justify-content:center}
 #sheet.on{display:flex}
 #sheet form{background:var(--bg);width:100%;max-width:640px;border-radius:24px 24px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom));max-height:94vh;overflow-y:auto}
-.grab{width:40px;height:4px;border-radius:2px;background:#cfd2e2;margin:0 auto 12px}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
 .seg3{grid-template-columns:repeat(3,1fr)}
 .amt{display:flex;align-items:center;justify-content:center;gap:4px;padding:18px 0 8px}
 .amt span{font-size:30px;font-weight:700;color:var(--sub)}
@@ -252,7 +261,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 input[type=number]{-moz-appearance:textfield}
 .amt input{border:0;background:transparent;font-size:40px;font-weight:800;text-align:center;width:220px;min-height:56px;padding:0}
 .cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.cgrid button{background:#fff;color:var(--ink);border-radius:14px;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:600;padding:6px 2px;border:2px solid transparent}
+.cgrid button{background:var(--card);color:var(--ink);border-radius:14px;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:600;padding:6px 2px;border:2px solid transparent}
 .cgrid button span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-align:center;line-height:1.15;max-width:100%}
 .cgrid button.on{border-color:var(--acc)}
 .cgrid .ic{width:34px;height:34px;border-radius:10px}
@@ -416,7 +425,7 @@ const accName=id=>(S.accs.find(a=>a.id===id)||{name:'Deleted'}).name;
 const catIdx=(type,c)=>{const l=S.cats[type==='inc'?'inc':'exp'];let i=l.indexOf(c);if(i<0){i=0;for(const ch of String(c))i+=ch.charCodeAt(0)}return i+(type==='inc'?2:0)};
 const tint=(type,c)=>TINT[catIdx(type,c)%TINT.length];
 const dcol=(type,c)=>DCOL[catIdx(type,c)%DCOL.length];
-const catIc=(type,c)=>{const[bg,fg]=tint(type,c);return `<div class="ic" style="background:${bg};color:${fg}">${svg(catIcon(c))}</div>`};
+const catIc=(type,c)=>{const[bg,fg]=tint(type,c);return `<div class="ic cat" style="--cb:${bg};--c:${fg}">${svg(catIcon(c))}</div>`};
 
 /* ---------- recurring ---------- */
 function addPeriod(s,f){const d=parse(s);
@@ -437,7 +446,7 @@ const shiftM=(m,k)=>{const[y,mo]=m.split('-').map(Number);const d=new Date(y,mo-
 const mName=(m,short)=>{const[y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleString('en-IN',short?{month:'short'}:{month:'short',year:'numeric'})};
 const daysIn=m=>{const[y,mo]=m.split('-').map(Number);return new Date(y,mo,0).getDate()};
 const barCls=p=>p>=100?'x':p>=80?'w':'';
-const ringSvg=(p,sw,col)=>{const c=2*Math.PI*16;return `<svg viewBox="0 0 42 42"><circle r="16" cx="21" cy="21" fill="none" stroke="#eceef5" stroke-width="${sw}"/><circle r="16" cx="21" cy="21" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${Math.min(p,100)/100*c} ${c}"/></svg>`};
+const ringSvg=(p,sw,col)=>{const c=2*Math.PI*16;return `<svg viewBox="0 0 42 42"><circle r="16" cx="21" cy="21" fill="none" style="stroke:var(--line)" stroke-width="${sw}"/><circle r="16" cx="21" cy="21" fill="none" style="stroke:${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${Math.min(p,100)/100*c} ${c}"/></svg>`};
 const sortTx=a=>[...a].sort((x,y)=>y.date.localeCompare(x.date)||y.ts-x.ts);
 const relDay=d=>{const t=today();if(d===t)return 'Today';const y=new Date();y.setDate(y.getDate()-1);if(d===dstr(y))return 'Yesterday';return parse(d).toLocaleDateString('en-IN',{day:'numeric',month:'short'})};
 
@@ -469,7 +478,7 @@ $('mnext').onclick=()=>{month=shiftM(month,1);render()};
 /* ---------- rows ---------- */
 function txRow(t,showDay){
   const tr=t.type==='tr';
-  const ic=tr?`<div class="ic" style="background:#eef0f3;color:#5d6573">${svg('tr')}</div>`:catIc(t.type,t.cat);
+  const ic=tr?`<div class="ic" style="background:var(--line);color:var(--sub)">${svg('tr')}</div>`:catIc(t.type,t.cat);
   const title=t.note||(tr?'Transfer':t.cat);
   const sub=tr?`${esc(accName(t.acc))} → ${esc(accName(t.to))}`:`${esc(t.cat)} · ${esc(accName(t.acc))}`;
   const sign=t.type==='exp'?'−':t.type==='inc'?'+':'';
@@ -491,10 +500,10 @@ function renderHome(){
   if(!(FB_CONFIG&&user)&&S.tx.length&&Date.now()-(S.lastBackup||0)>7*864e5)al+=`<div class="alert info">${svg('save')}<span class="sp">${S.lastBackup?'Last backup was over a week ago.':'Back up your data so you never lose it.'}</span><button class="pri" id="hBk" style="min-height:36px">Back up</button></div>`;
   $('hAlerts').innerHTML=al;const hs=$('hSign');if(hs)hs.onclick=signIn;const hb=$('hBk');if(hb)hb.onclick=backupJson;
   const L=+S.bud.total||0;
-  if(L){const p=exp/L*100,col=p>=100?'#d1435b':p>=80?'#d9822b':'#4b51c9';
+  if(L){const p=exp/L*100,col=p>=100?'var(--dn)':p>=80?'var(--warn)':'var(--acc)';
     const dl=daysIn(month),left=month===today().slice(0,7)?dl-new Date().getDate()+1:0;
     $('hBudget').innerHTML=`<div class="ring">${ringSvg(p,5,col)}<div class="m">Monthly budget<small>${L>=exp?`${esc(fmt(L-exp))} left of ${esc(fmt(L))}${left?` · ${esc(fmt((L-exp)/left))}/day`:''}`:`Over by ${esc(fmt(exp-L))}`}</small></div><b class="num">${Math.round(p)}%</b></div>`}
-  else $('hBudget').innerHTML=`<div class="ring">${ringSvg(0,5,'#4b51c9')}<div class="m">Set a monthly budget<small>Get warnings before you overspend</small></div>${svg('plus','color:var(--acc)')}</div>`;
+  else $('hBudget').innerHTML=`<div class="ring">${ringSvg(0,5,'var(--acc)')}<div class="m">Set a monthly budget<small>Get warnings before you overspend</small></div>${svg('plus','color:var(--acc)')}</div>`;
   const r=sortTx(S.tx.filter(t=>t.date<=today())).slice(0,5);
   $('hRecent').innerHTML=r.length?r.map(t=>txRow(t,1)).join(''):'<p class="empty" style="padding:12px 0">No transactions yet. Tap + to add your first one.</p>';
   $('hAccs').innerHTML=S.accs.map(a=>{const b=balance(a.id);return `<div class="acc"><div class="ic">${svg(accIcon(a.name))}</div><span class="sp" style="font-weight:600">${esc(a.name)}</span><b class="num ${b<0?'dn':''}">${esc(fmt(b,2))}</b></div>`}).join('');
@@ -523,7 +532,7 @@ function renderStats(){
   if(!tot)$('sDonut').innerHTML=`<p class="empty" style="padding:30px 0">No ${sType==='exp'?'spending':'income'} in ${esc(mName(month))} yet.</p>`;
   else{const c=2*Math.PI*15.9155;let off=0;
     const segs=rows.map(([k,v])=>{const p=v/tot*100;const s=`<circle r="15.9155" cx="21" cy="21" fill="none" stroke="${dcol(sType,k)}" stroke-width="5" stroke-dasharray="${Math.max(p-.6,.1)} ${100-Math.max(p-.6,.1)}" stroke-dashoffset="${-off}"/>`;off+=p;return s}).join('');
-    $('sDonut').innerHTML=`<svg viewBox="0 0 42 42" role="img" aria-label="Split by category"><g transform="rotate(-90 21 21)">${segs}</g><text x="21" y="19.5" text-anchor="middle" font-size="2.8" fill="#6a6f86">${sType==='exp'?'Spent':'Earned'}</text><text x="21" y="24.5" text-anchor="middle" font-size="4.6" font-weight="800" fill="#191c2c">${esc(fmtS(tot))}</text></svg>
+    $('sDonut').innerHTML=`<svg viewBox="0 0 42 42" role="img" aria-label="Split by category"><g transform="rotate(-90 21 21)">${segs}</g><text x="21" y="19.5" text-anchor="middle" font-size="2.8" style="fill:var(--sub)">${sType==='exp'?'Spent':'Earned'}</text><text x="21" y="24.5" text-anchor="middle" font-size="4.6" font-weight="800" style="fill:var(--ink)">${esc(fmtS(tot))}</text></svg>
     <div class="legend">${rows.map(([k,v])=>`<div class="r">${catIc(sType,k)}<div class="sp"><div class="row" style="gap:8px"><b class="sp" style="font-weight:600">${esc(k)}</b><b class="num">${esc(fmt(v))}</b></div><div class="row sub" style="gap:8px"><div class="bar sp"><i style="width:${v/tot*100}%;background:${dcol(sType,k)}"></i></div><span style="width:34px;text-align:right">${Math.round(v/tot*100)}%</span></div></div></div>`).join('')}</div>`}
   const exp=sumT(mt,'exp'),inc=sumT(mt,'inc'),isCur=month===today().slice(0,7),dl=daysIn(month);
   const el=isCur?new Date().getDate():month<today().slice(0,7)?dl:0,avg=el?exp/el:0;
@@ -532,7 +541,7 @@ function renderStats(){
   const I=[['Average per day',fmt(avg)],[isCur?'Projected month-end':'Month total',fmt(isCur?avg*dl:exp)],['vs last month',chg==null?'—':(chg>0?'+':'')+chg+'%',chg==null?'':chg>0?'dn':'up'],['Savings rate',inc?Math.round((inc-exp)/inc*100)+'%':'—'],['Top category',top?top[0]:'—'],['Biggest expense',big?fmt(big.amt):'—']];
   $('sIns').innerHTML=I.map(([l,v,c])=>`<div><span>${esc(l)}</span><b class="num ${c||''}">${esc(v)}</b></div>`).join('');
   const ms=[...Array(6)].map((_,i)=>shiftM(month,i-5)),data=ms.map(m=>{const a=inMonth(m);return[m,sumT(a,'inc'),sumT(a,'exp')]}),mx=Math.max(1,...data.map(d=>Math.max(d[1],d[2])));
-  $('sMonths').innerHTML=data.map(([m,i,e])=>`<div class="c ${m===month?'on':''}"><div class="p"><i style="height:${i/mx*100}%;background:var(--acc)" title="Income ${esc(fmt(i))}"></i><i style="height:${e/mx*100}%;background:#f0a0ae" title="Spent ${esc(fmt(e))}"></i></div><span>${esc(mName(m,1))}</span></div>`).join('');
+  $('sMonths').innerHTML=data.map(([m,i,e])=>`<div class="c ${m===month?'on':''}"><div class="p"><i style="height:${i/mx*100}%;background:var(--acc)" title="Income ${esc(fmt(i))}"></i><i style="height:${e/mx*100}%;background:var(--spent)" title="Spent ${esc(fmt(e))}"></i></div><span>${esc(mName(m,1))}</span></div>`).join('');
   const dd=Array(dl).fill(0);mt.forEach(t=>{if(t.type==='exp')dd[+t.date.slice(8)-1]+=t.amt});
   const dmx=Math.max(...dd),td=isCur?new Date().getDate():0;
   $('sDaily').innerHTML=dd.map((v,i)=>`<i class="${i+1===td?'t':''}" style="height:${dmx?v/dmx*100:0}%" title="${i+1}: ${esc(fmt(v))}"></i>`).join('');
@@ -542,7 +551,7 @@ $('sType').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(
 
 function renderBud(){
   const mt=inMonth(month),exp=sumT(mt,'exp'),L=+S.bud.total||0,p=L?exp/L*100:0;
-  const col=p>=100?'#d1435b':p>=80?'#d9822b':'#4b51c9';
+  const col=p>=100?'var(--dn)':p>=80?'var(--warn)':'var(--acc)';
   if(document.activeElement!==$('bTotalIn'))$('bTotalIn').value=L||'';
   $('bRing').innerHTML=`<div class="w">${ringSvg(p,4,col)}<div class="c"><span>Spent in ${esc(mName(month,1))}</span><b class="num">${esc(fmt(exp))}</b><span>${L?(exp<=L?esc(fmt(L-exp))+' left of '+esc(fmt(L)):'Over by '+esc(fmt(exp-L))):'No limit set'}</span></div></div>`;
   if(document.activeElement&&document.activeElement.closest('#bCats'))return;
@@ -553,7 +562,13 @@ function renderBud(){
 $('bTotalIn').addEventListener('change',()=>{S.bud.total=Math.max(0,+$('bTotalIn').value||0);save();renderBud();toast('Budget saved')});
 $('bCats').addEventListener('change',e=>{const c=e.target.dataset.c;if(c==null)return;const v=Math.max(0,+e.target.value||0);if(v)S.bud.cat[c]=v;else delete S.bud.cat[c];save();e.target.blur();renderBud();toast('Budget saved')});
 
+let themePref='system';try{themePref=localStorage.getItem('emTheme')||(DEMO?'dark':'system')}catch(e){}
+function applyTheme(){const d=themePref==='dark'||(themePref==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.mode=d?'dark':'light';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#1b1e4f':'#262a6b'}
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(themePref==='system')applyTheme()})}catch(e){}
+applyTheme();
 function renderMore(){
+  $('mTheme').innerHTML=[['system','Auto'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button class="${themePref===k?'on':''}" data-th="${k}" style="min-height:36px;padding:0 10px;font-size:13px">${l}</button>`).join('');
   renderSync();
   $('mAccs').innerHTML=S.accs.map(a=>`<div class="it"><div class="ic">${svg(accIcon(a.name))}</div><div class="m">${esc(a.name)}<small>Balance ${esc(fmt(balance(a.id),2))}</small></div><input data-open="${esc(a.id)}" type="number" inputmode="decimal" value="${+a.open||0}" aria-label="${esc(a.name)} opening balance"><button class="x" data-delacc="${esc(a.id)}" aria-label="Delete ${esc(a.name)}">${svg('x')}</button></div>`).join('');
   const fq={d:'Daily',w:'Weekly',m:'Monthly',y:'Yearly'};
@@ -566,6 +581,7 @@ function renderMore(){
   $('mPersist').textContent=`${where}${usedMB!=null?' · '+usedMB+' used':''} · ${persisted===true?'protected':persisted===false?'not protected, back up regularly':'on this phone'}`;
   try{navigator.storage.estimate().then(e=>{const u=e.usage||0,v=u<1048576?Math.max(1,Math.round(u/1024))+' KB':(u/1048576).toFixed(1)+' MB';if(v!==usedMB){usedMB=v;if(tab==='more')renderMore()}}).catch(()=>{})}catch(e){}
 }
+$('mTheme').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;themePref=b.dataset.th;try{localStorage.setItem('emTheme',themePref)}catch(e){}applyTheme();renderMore()});
 $('mCatType').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){catTab=b.dataset.k;renderMore()}});
 $('mCats').addEventListener('click',e=>{const b=e.target.closest('[data-delcat]');if(!b)return;const c=b.dataset.delcat;
   if(S.cats[catTab].length<=1)return toast('Keep at least one category');
@@ -620,7 +636,7 @@ function fillForm(){
     let show=catsOpen||ord.length<=8?ord:ord.slice(0,7);
     if(!catsOpen&&!show.includes(formCat))show=[...show.slice(0,6),formCat];
     const tile=c=>`<button type="button" class="${c===formCat?'on':''}" data-c="${esc(c)}">${catIc(formType,c)}<span>${esc(c)}</span></button>`;
-    const more=ord.length>8?`<button type="button" data-more="1"><div class="ic" style="background:#eceefe;color:#4b51c9">${svg(catsOpen?'up':'grid')}</div><span>${catsOpen?'Less':'More ('+(ord.length-show.length)+')'}</span></button>`:'';
+    const more=ord.length>8?`<button type="button" data-more="1"><div class="ic" style="background:var(--accs);color:var(--acc)">${svg(catsOpen?'up':'grid')}</div><span>${catsOpen?'Less':'More ('+(ord.length-show.length)+')'}</span></button>`:'';
     $('fCats').innerHTML=show.map(tile).join('')+more}
   const o=S.accs.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
   const av=$('fAcc').value,tv=$('fTo').value;$('fAcc').innerHTML=o;$('fTo').innerHTML=o;if(av)$('fAcc').value=av;if(tv)$('fTo').value=tv;
