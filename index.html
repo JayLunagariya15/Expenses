@@ -352,7 +352,7 @@ input[type=number]{-moz-appearance:textfield}
 <script>
 {
 const DEMO=false;
-const APP_VER='3.0 Saffron · 14 Dec 2026';
+const APP_VER='3.1 Saffron · 14 Dec 2026';
 /* Paste your Firebase web config here (from Firebase console > Project settings > Your apps). Leave null for no cloud. */
 const FB_CONFIG={apiKey:"AIzaSyCwAagxeRNYkM-feSHM6DBPyM-wqhjMpiA",authDomain:"my-expenses-9293c.firebaseapp.com",projectId:"my-expenses-9293c",storageBucket:"my-expenses-9293c.firebasestorage.app",messagingSenderId:"1093867781606",appId:"1:1093867781606:web:0354fe86171f87ece36a27"};
 const $=id=>document.getElementById(id);
@@ -392,6 +392,13 @@ const P={
  pie:'<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
+ stock:'<path d="M7 3v18M17 3v18"/><rect x="5" y="7" width="4" height="7" rx="1"/><rect x="15" y="10" width="4" height="6" rx="1"/>',
+ piggy:'<path d="M19 10c-1-3.5-4-5.5-8-5.5-5 0-8 3-8 6.8 0 2.2 1.2 4 3 5.1V20h3v-2h4v2h3v-3.3c1-.6 1.9-1.6 2.4-2.7H21v-4z"/><path d="M15 9.5h.01M9 6.5c1-.4 2-.5 3-.4"/>',
+ goldbar:'<path d="M3 20l2.2-6h6.6L14 20zM10 20l2.2-6h6.6L21 20zM6.5 14l2.2-6h6.6l2.2 6"/>',
+ umbrella:'<path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9zM12 12v6.5a2 2 0 0 0 4 0"/>',
+ btc:'<path d="M8 5h6.5a3 3 0 0 1 0 6H8zM8 11h7.5a3 3 0 0 1 0 6H8zM8 4v14M10.5 2.5V5M14 2.5V5M10.5 17v2.5M14 17v2.5"/>',
+ coins:'<ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v4c0 1.7 2.7 3 6 3s6-1.3 6-3V7M9 14v3c0 1.7 2.7 3 6 3s6-1.3 6-3v-4c0-1.6-2.4-2.9-5.5-3"/>',
+ calok:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4"/>',
  grid:'<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
  up:'<path d="M6 15l6-6 6 6"/>',
  cloud:'<path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.5 4.8 4.8 0 0 1 17.5 18z"/>',
@@ -411,16 +418,18 @@ const P={
  x:'<path d="M6 6l12 12M18 6L6 18"/>'
 };
 const svg=(k,st='')=>`<svg class="i" viewBox="0 0 24 24"${st?` style="${st}"`:''}>${P[k]||P.dots}</svg>`;
-const KW=[['food',/food|lunch|dinner|restaurant|cafe|snack|tea|coffee|eat/],['cart',/grocer|vegetable|milk|kirana|mart/],['fuel',/fuel|petrol|diesel|cng/],['plane',/travel|trip|flight|holiday|vacation|tour/],['bus',/transport|metro|bus|auto|cab|uber|ola|train|taxi|commute/],['home',/rent|house|hostel|pg/],['phone',/phone|mobile|recharge|data pack/],['play',/subscri|netflix|spotify|prime|ott|youtube/],['bill',/bill|electric|water|gas|internet|wifi/],['care',/personal|care|salon|hair|groom|beauty|cosmetic/],['heart',/health|medic|doctor|pharma|hospital/],['book',/educat|book|fee|course|college|school|study/],['gym',/gym|fitness|sport|yoga/],['users',/family|parent|mom|dad|home send/],['emi',/emi|loan|debt|credit card bill/],['shield',/insur/],['trend',/saving|invest|sip|fd|mutual|stock|gold|share/],['award',/bonus|incentive/],['pct',/interest|dividend/],['refund',/cashback|reward|refund/],['gift',/gift|donat|charity/],['tag',/sold|sell|olx|resale/],['bag',/shop|cloth|amazon|flipkart|myntra/],['star',/fun|movie|entertain|game|party|outing/],['wallet',/salary|wage|stipend/],['brief',/freelanc|business|work|job|side/],['coin',/pocket|allowance/]];
+const KW=[['stock',/stock|share|equity|zerodha|groww/],['coins',/dividend/],['calok',/maturity|redemption/],['trend',/sip|mutual|investment return|returns/],['piggy',/\bfd\b|\brd\b|deposit/],['goldbar',/gold|sgb/],['umbrella',/ppf|nps|epf|pension|retire/],['btc',/crypto|bitcoin/],['food',/food|lunch|dinner|restaurant|cafe|snack|tea|coffee|eat/],['cart',/grocer|vegetable|milk|kirana|mart/],['fuel',/fuel|petrol|diesel|cng/],['plane',/travel|trip|flight|holiday|vacation|tour/],['bus',/transport|metro|bus|auto|cab|uber|ola|train|taxi|commute/],['home',/rent|house|hostel|pg/],['phone',/phone|mobile|recharge|data pack/],['play',/subscri|netflix|spotify|prime|ott|youtube/],['bill',/bill|electric|water|gas|internet|wifi/],['care',/personal|care|salon|hair|groom|beauty|cosmetic/],['heart',/health|medic|doctor|pharma|hospital/],['book',/educat|book|fee|course|college|school|study/],['gym',/gym|fitness|sport|yoga/],['users',/family|parent|mom|dad|home send/],['emi',/emi|loan|debt|credit card bill/],['shield',/insur/],['trend',/saving|invest|sip|fd|mutual|stock|gold|share/],['award',/bonus|incentive/],['pct',/interest|dividend/],['refund',/cashback|reward|refund/],['gift',/gift|donat|charity/],['tag',/sold|sell|olx|resale/],['bag',/shop|cloth|amazon|flipkart|myntra/],['star',/fun|movie|entertain|game|party|outing/],['wallet',/salary|wage|stipend/],['brief',/freelanc|business|work|job|side/],['coin',/pocket|allowance/]];
 const catIcon=c=>{const l=String(c).toLowerCase();for(const[k,r]of KW)if(r.test(l))return k;return 'dots'};
 const accIcon=n=>{const l=String(n).toLowerCase();return /bank|sbi|hdfc|icici|axis|saving/.test(l)?'bank':/card|credit|debit/.test(l)?'card':/upi|gpay|paytm|phonepe|wallet/.test(l)?'phone':'cash'};
 const TINT=[['#fff1e6','#c2621a'],['#e8f0ff','#3b5bdb'],['#e6f6ee','#16855b'],['#fdecef','#c43852'],['#f1ebff','#7048c8'],['#e3f5f6','#167f87'],['#fff7da','#a07800'],['#fde9f5','#b8337f'],['#eaf4ff','#2873b8'],['#eef0f3','#5d6573'],['#ebf8e3','#4d8a1f'],['#f6eaff','#9545c1']];
 const DCOL=['#4b51c9','#f08a5d','#36b37e','#e05a77','#8b6cdc','#2fa6b0','#e2b33c','#d661a8','#5b9ee0','#8a90a2','#7bc24d','#b26ad6'];
 
 /* ---------- data ---------- */
-const DEFEXP=['Food','Groceries','Transport','Shopping','Bills','Rent','Health','Phone & recharge','Subscriptions','Personal care','Fitness','Education','Fun','Travel','Fuel','Family','EMI & loans','Insurance','Savings & investments','Gifts & donations','Other'];
-const DEFINC=['Salary','Bonus','Pocket money','Freelance','Interest','Cashback & rewards','Gift','Refund','Sold items','Other'];
-function addDefaults(s){['exp','inc'].forEach(k=>{const D=k==='exp'?DEFEXP:DEFINC;D.forEach(c=>{if(!s.cats[k].includes(c)){const o=s.cats[k].indexOf('Other');o<0?s.cats[k].push(c):s.cats[k].splice(o,0,c)}})});s.catsV=2}
+const DEFEXP=['Food','Groceries','Transport','Shopping','Bills','Rent','Health','Phone & recharge','Subscriptions','Personal care','Fitness','Education','Fun','Travel','Fuel','Family','EMI & loans','Insurance','SIP / Mutual funds','Stocks','FD / RD','Gold','PPF / NPS','Crypto','Gifts & donations','Other'];
+const DEFINC=['Salary','Bonus','Pocket money','Freelance','Interest','Dividends','Investment returns','Maturity / Redemption','Cashback & rewards','Gift','Refund','Sold items','Other'];
+function addDefaults(s){['exp','inc'].forEach(k=>{const D=k==='exp'?DEFEXP:DEFINC;D.forEach(c=>{if(!s.cats[k].includes(c)){const o=s.cats[k].indexOf('Other');o<0?s.cats[k].push(c):s.cats[k].splice(o,0,c)}})});
+  const old='Savings & investments';if(s.cats.exp.includes(old)&&!(s.tx||[]).some(t=>t.cat===old)){s.cats.exp=s.cats.exp.filter(c=>c!==old);if(s.bud&&s.bud.cat)delete s.bud.cat[old]}
+  s.catsV=3}
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
 function fresh(){return{v:2,tx:[],accs:[{id:'cash',name:'Cash',open:0},{id:'bank',name:'Bank',open:0},{id:'card',name:'Card',open:0}],cats:{exp:[...DEFEXP],inc:[...DEFINC]},bud:{total:0,cat:{}},rec:[],cur:lsGet('curIN','₹'),lastBackup:0}}
 function demo(s){
@@ -439,13 +448,13 @@ function demo(s){
   s.lastBackup=Date.now()-2*864e5;return s}
 function load(){
   let s=lsGet('em2',null);
-  if(s&&s.v===2){if(!s.catsV)addDefaults(s);return s}
+  if(s&&s.v===2){if((s.catsV||0)<3)addDefaults(s);return s}
   s=fresh();
   const old=lsGet('items',[]);
   if(Array.isArray(old))old.forEach(o=>{if(o&&o.amt>0)s.tx.push({id:o.id||uid(),type:'exp',amt:+o.amt,date:String(o.date||today()),cat:String(o.cat||'Other'),acc:'cash',to:'',note:String(o.note||''),ts:+o.ts||Date.now()})});
   lsGet('cats',[]).forEach(c=>{if(typeof c==='string'&&!s.cats.exp.includes(c))s.cats.exp.push(c)});
   s.tx.forEach(t=>{if(!s.cats.exp.includes(t.cat))s.cats.exp.push(t.cat)});
-  s.catsV=2;
+  s.catsV=3;
   if(DEMO&&!s.tx.length)demo(s);
   return s}
 /* ---------- storage: IndexedDB (falls back to localStorage) ---------- */
@@ -692,7 +701,7 @@ $('bkFile').onchange=()=>{const f=$('bkFile').files[0];if(!f)return;const r=new 
       bud:{total:+(d.bud&&d.bud.total)||0,cat:Object.fromEntries(Object.entries(d.bud&&d.bud.cat||{}).map(([k,v])=>[String(k),+v||0]))},
       rec:(d.rec||[]).map(x=>({id:String(x.id),type:x.type,amt:+x.amt,cat:String(x.cat||''),acc:String(x.acc||''),to:String(x.to||''),note:String(x.note||''),freq:x.freq,next:String(x.next)})).filter(x=>'dwmy'.includes(x.freq)&&ok(x.next)),
       cur:String(d.cur||'₹').slice(0,4),lastBackup:Date.now(),catsV:d.catsV||0};
-    if(!clean.catsV)addDefaults(clean);
+    if((clean.catsV||0)<3)addDefaults(clean);
     const keep={sync:S.sync,del:S.del||{}};Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,clean,keep);const nw=Date.now();S.tx.forEach(x=>{x.u=nw;delete S.del[x.id]});S.mu=nw;save();runRecurring();render();toast('Backup restored')}
     catch(e){toast('That file is not a backup from this app')}$('bkFile').value=''};
   r.readAsText(f)};
@@ -791,7 +800,7 @@ function signIn(){
   auth.signInWithPopup(p).catch(e=>{if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/cancelled-popup-request'].includes(e.code))auth.signInWithRedirect(p);else{setMsg(fbErr(e));toast(fbErr(e));$('gStat').textContent=fbErr(e)}})}
 function showGate(){if(FB_CONFIG)$('gate').classList.add('on')}
 function hideGate(){$('gate').classList.remove('on');$('gStat').textContent=''}
-function resetLocal(){const keep=new Set(['lastBackup']);Object.keys(S).forEach(k=>{if(!keep.has(k))delete S[k]});Object.assign(S,fresh(),{catsV:2,del:{}});metaHash=null;save(true)}
+function resetLocal(){const keep=new Set(['lastBackup']);Object.keys(S).forEach(k=>{if(!keep.has(k))delete S[k]});Object.assign(S,fresh(),{catsV:3,del:{}});metaHash=null;save(true)}
 async function signOutCloud(){
   if(!auth||!user)return;
   if(!await ask({title:'Sign out?',msg:'Your records stay safe in your Google account and are removed from this phone. Sign in again to get them back.',ok:'Sign out',icon:'cloud'}))return;
@@ -885,7 +894,7 @@ function renderSync(){
     if(r.meta&&r.meta.v===2){Object.assign(S,r.meta,{tx:r.tx||[]});S.tx.forEach(x=>DB.map.set(x.id,JSON.stringify(x)));fromIdb=true}
   }catch(e){DB.db=null}
   if(!fromIdb)Object.assign(S,load());
-  if(!S.catsV)addDefaults(S);
+  if((S.catsV||0)<3)addDefaults(S);
   const ok=await save();
   if(DB.db&&!fromIdb&&ok){try{['em2','items','cats'].forEach(k=>localStorage.removeItem(k))}catch(e){}}
   runRecurring();
