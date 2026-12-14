@@ -89,8 +89,9 @@ b.num,.num b{overflow-wrap:anywhere}
 #homeHead{background:var(--ind);color:#fff;border-radius:22px;padding:16px 18px;margin-top:14px;display:flex;align-items:center;gap:14px}
 #homeHead .hm{flex:1;min-width:0}
 #hChip{background:var(--acc);color:var(--onacc);border-radius:14px;padding:8px 12px;font-size:12px;font-weight:700;text-align:center;line-height:1.25;flex:none}
-.greet{color:#c3c7d9;font-size:13px}
+.greet{color:var(--sub);font-size:14px;font-weight:600}
 .hb{color:#c3c7d9;font-size:12px}
+.hbal .cs,.iv-hero .big .cs{font-size:.8em;font-weight:700;margin-right:.04em;letter-spacing:0}
 .hbal{font-size:clamp(22px,8vw,30px);overflow-wrap:anywhere;font-weight:800;letter-spacing:-.02em;line-height:1.15}
 .pill{display:inline-block;margin-top:6px;font-size:12px;background:rgba(255,255,255,.12);color:#e6e8f2;border-radius:12px;padding:3px 10px}
 main{max-width:640px;margin:0 auto;padding:0 16px calc(120px + env(safe-area-inset-bottom))}
@@ -481,6 +482,7 @@ nav button.on svg{stroke-width:2.2}
 .seg3{grid-template-columns:none}
 .amt{display:flex;align-items:center;justify-content:center;gap:4px;padding:18px 0 8px}
 .amt span{font-size:30px;font-weight:700;color:var(--sub)}
+.amt{gap:2px!important}.amt input#fAmt{width:1.6ch;max-width:calc(100% - 60px);text-align:left}
 .amt input:focus-visible{outline:none}
 .awords{text-align:center;margin:-2px 8px 10px;min-height:18px;font-size:13px;line-height:1.4;color:var(--sub);overflow-wrap:anywhere}.awords b{color:var(--ink);font-weight:700}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
@@ -548,7 +550,7 @@ input[type=number]{-moz-appearance:textfield}
 <script>
 {
 const DEMO=false;
-const APP_VER='4.0 Saffron · 14 Dec 2026';
+const APP_VER='4.1 Saffron · 14 Dec 2026';
 /* Paste your Firebase web config here (from Firebase console > Project settings > Your apps). Leave null for no cloud. */
 const FB_CONFIG={apiKey:"AIzaSyCwAagxeRNYkM-feSHM6DBPyM-wqhjMpiA",authDomain:"my-expenses-9293c.firebaseapp.com",projectId:"my-expenses-9293c",storageBucket:"my-expenses-9293c.firebasestorage.app",messagingSenderId:"1093867781606",appId:"1:1093867781606:web:0354fe86171f87ece36a27"};
 const $=id=>document.getElementById(id);
@@ -720,8 +722,9 @@ function amtWords(x){if(!(x>0)||x>=1e15)return '';const c=CWN[S.curCode]||null,b
   let maj=Math.floor(x+1e-9),min=ZDEC.has(S.curCode)||!c||!c[2]?0:Math.round((x-maj)*base);if(min>=base){maj++;min=0}
   const parts=[];if(maj||!min)parts.push(numWords(maj,ind)+(c?' '+c[maj===1?0:1]:''));if(min)parts.push(numWords(min,ind)+' '+c[min===1?2:3]);
   const t=parts.join(' and ');return t.charAt(0).toUpperCase()+t.slice(1)+(c?' only':'')}
-function showWords(){const v=parseFloat($('fAmt').value),el=$('fWords');if(!(v>0)){el.innerHTML='';return}
+function showWords(){const fa=$('fAmt');fa.style.width=Math.max(1,fa.value.length)+.6+'ch';const v=parseFloat(fa.value),el=$('fWords');if(!(v>0)){el.innerHTML='';return}
   const w=amtWords(v);el.innerHTML=`<b>${esc(fmt(v,v%1?2:0))}</b>${w?'<br>'+esc(w):''}`}
+const symHTML=str=>{const t=esc(str),y=esc(S.cur);const i=t.indexOf(y);return i<0?t:t.slice(0,i)+'<span class="cs">'+y+'</span>'+t.slice(i+y.length).replace(/^\u00a0/,'&#8239;')};
 const fmtFit=(x,d=0)=>Math.abs(x)>=1e7?fmtS(x):fmt(x,d);
 const accName=id=>(S.accs.find(a=>a.id===id)||{name:'Deleted'}).name;
 const catIdx=(type,c)=>{const k=ck(type);const o=S.ccol&&S.ccol[k+':'+c];if(o!=null)return +o;const l=S.cats[k]||[];let i=l.indexOf(c);if(i<0){i=0;for(const ch of String(c))i+=ch.charCodeAt(0)}return i+(k==='inc'?2:k==='inv'?6:0)};
@@ -825,7 +828,7 @@ function renderIvp(){
   const ms=ivMonths(L),hasCh=ms.some(m=>m[1]||m[2]);
   const sgn=x=>(x<0?'−':x>0?'+':'')+fmt(Math.abs(x));
   $('ivB').innerHTML=`
-  <div class="iv-hero"><span>Net invested</span><b class="big num">${esc(fmtFit(net))}</b>
+  <div class="iv-hero"><span>Net invested</span><b class="big num">${symHTML(fmtFit(net))}</b>
    <div class="g"><div><span>Put in</span><b class="num">${esc(fmtFit(pin))}</b></div><div><span>Taken out</span><b class="num">${esc(fmtFit(pout))}</b></div><div><span>${esc(MN[+cm.slice(5)-1])} so far</span><b class="num ${mnet>0?'pos':mnet<0?'neg':''}">${esc(sgn(mnet))}</b></div></div></div>
   <div class="sec"><h3>Where it is</h3><span class="sub">Tap for details</span></div>
   <div class="panel" style="padding-block:4px">${hold.length?hold.map(([c,v])=>{const m=meta(c);return `<button class="iv-h" type="button" data-ivc="${esc(c)}">${catIc('inv',c)}<div class="m"><div class="t"><span>${esc(c)}</span><b class="num">${esc(fmt(v))}</b></div><small>${Math.round(v/tot*100)}% · ${m.n} ${m.n===1?'entry':'entries'} · last ${esc(relDay(m.last))}</small><div class="bar"><i style="width:${v/tot*100}%;background:${dcol('inv',c)}"></i></div></div></button>`}).join(''):'<p class="empty" style="padding:12px 0">Everything you put in has been taken out.</p>'}</div>
@@ -852,7 +855,7 @@ document.addEventListener('click',async e=>{
 function renderHome(){
   const h=new Date().getHours();$('greet').textContent=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
   const mt=inMonth(month),inc=sumT(mt,'inc'),exp=sumT(mt,'exp');
-  $('hBal').textContent=fmtFit(S.accs.reduce((s,a)=>s+balance(a.id),0),2);
+  $('hBal').innerHTML=symHTML(fmtFit(S.accs.reduce((s,a)=>s+balance(a.id),0),2));
   $('hPill').textContent=inc-exp>=0?`Saved ${fmt(inc-exp)} in ${mName(month,1)}`+(netInv(mt)>0?` · invested ${fmt(netInv(mt))}`:''):`Overspent ${fmt(exp-inc)} in ${mName(month,1)}`;
   $('hInc').textContent=fmtFit(inc);$('hExp').textContent=fmtFit(exp);$('hInv').textContent=fmtFit(netInv(mt));
   {const all=byCat(S.tx,'inv'),tot=all.reduce((a,r)=>a+r[1],0),mi=netInv(mt);
