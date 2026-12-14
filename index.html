@@ -153,7 +153,7 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
   <div class="sec"><h3>Categories</h3><span class="sub">Tap to see entries</span></div>
   <div class="tiles" id="hTiles"></div>
   <div class="panel" id="hBudget" style="cursor:pointer" data-go="bud"></div>
-  <div class="sec"><h3>Investments</h3><button class="link" data-go="stats" data-sinv="1">Details</button></div>
+  <div class="sec"><h3>Investments</h3><button class="link" id="hInvD" type="button">Details</button></div>
   <div class="panel" id="hInvP"></div>
   <div class="sec"><h3>Recent</h3><button class="link" data-go="tx">See all</button></div>
   <div class="panel" id="hRecent" style="padding-block:4px"></div>
@@ -265,6 +265,40 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
     <svg class="st-chart" id="stNwC" style="height:140px;margin-top:6px" role="img" aria-label="Net worth over 12 months"></svg>
     <div class="st-key"><span><i style="background:var(--ind)"></i>Accounts</span><span><i style="background:#2f6fd6"></i>Invested</span></div></div>
 </section>
+<style>
+#ivp{position:fixed;inset:0;z-index:15;background:var(--bg);display:none;overflow-y:auto;overscroll-behavior:contain}
+#ivp.on{display:block}
+.ivh{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 14px) 18px 10px;z-index:2;max-width:640px;margin:0 auto}
+.ivh h2{flex:1;margin:0;font-size:clamp(19px,6vw,24px);font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ivBack{background:var(--card);color:var(--ink);width:40px;min-height:40px;padding:0;display:grid;place-items:center;flex:none}
+#ivAdd{display:flex;align-items:center;gap:4px;min-height:40px;padding:0 14px 0 10px;flex:none}
+.ivw{max-width:640px;margin:0 auto;padding:4px 18px calc(30px + env(safe-area-inset-bottom))}
+.iv-hero{background:var(--ind);color:#fff;border-radius:22px;padding:18px}
+.iv-hero span{color:#c3c7d9;font-size:12.5px;display:block}
+.iv-hero .big{display:block;font-size:clamp(26px,9vw,36px);font-weight:800;line-height:1.15;margin:2px 0 14px;overflow-wrap:anywhere}
+.iv-hero .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-top:1px solid rgba(255,255,255,.14);padding-top:12px}
+.iv-hero .g b{display:block;font-size:clamp(13px,4vw,15px);overflow-wrap:anywhere}
+.iv-hero .pos{color:#9cc2ff}.iv-hero .neg{color:#ff9e88}
+.iv-h{width:100%;display:flex;gap:12px;align-items:center;background:none;border-radius:0;padding:10px 0;color:var(--ink);font-weight:400;text-align:left;min-height:56px}
+.iv-h+.iv-h{border-top:1px solid var(--line)}
+.iv-h .m{flex:1;min-width:0}
+.iv-h .t{display:flex;gap:8px;align-items:baseline}.iv-h .t span{flex:1;font-weight:600;font-size:14px;overflow-wrap:anywhere}.iv-h .t b{font-size:14px}
+.iv-h small{display:block;color:var(--sub);font-size:12px;margin-top:2px}
+.iv-h .bar{height:5px;background:var(--line);border-radius:3px;margin-top:6px}
+.iv-h .bar i{display:block;height:100%;border-radius:3px}
+.iv-ch{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;height:130px;margin-top:10px}
+.iv-ch div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-width:0}
+.iv-ch .b{display:flex;gap:2px;align-items:flex-end;justify-content:center;flex:1;width:100%}
+.iv-ch .b i{width:min(9px,42%);border-radius:3px 3px 1px 1px;background:#2f6fd6}
+.iv-ch .b i+i{background:color-mix(in srgb,var(--sub) 45%,transparent)}
+.iv-ch small{font-size:10.5px;color:var(--sub)}
+.iv-ch div.now small{color:var(--ink);font-weight:700}
+.iv-key{display:flex;gap:14px;font-size:12px;color:var(--sub);margin-top:8px}.iv-key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:#2f6fd6}.iv-key i.o{background:color-mix(in srgb,var(--sub) 45%,transparent)}
+.iv-note{font-size:12.5px;color:var(--sub);margin:14px 4px 0;line-height:1.5}
+.iv-empty{display:flex;flex-direction:column;gap:10px}
+[data-mode=dark] .iv-ch .b i:first-child,[data-mode=dark] .iv-key i:not(.o){background:#7fb0ff}
+</style>
+<div id="ivp" role="dialog" aria-modal="true" aria-labelledby="ivT"><div class="ivh"><button id="ivBack" type="button" aria-label="Back"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><h2 id="ivT">Investments</h2><button id="ivAdd" class="pri" type="button" data-ivadd=""><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Invest</button></div><div class="ivw" id="ivB"></div></div>
 <div id="sdet" role="dialog" aria-modal="true" aria-labelledby="sdT"><div class="sh" id="sdetB"></div></div>
 
 <!-- BUDGETS -->
@@ -479,7 +513,7 @@ input[type=number]{-moz-appearance:textfield}
 <script>
 {
 const DEMO=false;
-const APP_VER='3.7 Saffron · 14 Dec 2026';
+const APP_VER='3.8 Saffron · 14 Dec 2026';
 /* Paste your Firebase web config here (from Firebase console > Project settings > Your apps). Leave null for no cloud. */
 const FB_CONFIG={apiKey:"AIzaSyCwAagxeRNYkM-feSHM6DBPyM-wqhjMpiA",authDomain:"my-expenses-9293c.firebaseapp.com",projectId:"my-expenses-9293c",storageBucket:"my-expenses-9293c.firebasestorage.app",messagingSenderId:"1093867781606",appId:"1:1093867781606:web:0354fe86171f87ece36a27"};
 const $=id=>document.getElementById(id);
@@ -684,6 +718,7 @@ addEventListener('popstate',e=>{
   if(tab==='more'&&moreView!=='home'&&!(e.state&&e.state.mp)&&!$('sdet').classList.contains('on')&&!$('dlg').classList.contains('on')){openMP('home',false);return}
   if($('dlg').classList.contains('on')){closeDlg(false,true);return}
   if($('sheet').classList.contains('on')){$('sheet').classList.remove('on');return}
+  if($('ivp').classList.contains('on')){if(!(e.state&&e.state.ivp)){$('ivp').classList.remove('on');document.documentElement.style.overflow='';if(ivNav){const t=ivNav;ivNav=null;fType='inv';month=today().slice(0,7);nav(t);render()}}return}
   const st=e.state||{};
   if(st.root){if(Date.now()-lastBack<2000){history.back();return}lastBack=Date.now();history.pushState({t:'home'},'');if(tab!=='home')go('home');toast('Press back again to exit');return}
   const t=st.t||'home';if(t!==tab)go(t)});
@@ -715,9 +750,52 @@ function txRow(t,showDay){
   return `<div class="tx" data-id="${esc(t.id)}">${ic}<div class="m">${esc(title)}<small>${sub}${showDay?' · '+esc(relDay(t.date)):''}${t.rec?' · repeats':''}</small></div><b class="num ${t.type==='inc'?'up':t.type==='inv'||t.type==='red'?'iv':''}">${sign}${esc(fmt(t.amt))}</b></div>`}
 
 /* ---------- render ---------- */
-function render(){$('mlabel').textContent=mName(month);
+function render(){$('mlabel').textContent=mName(month);if($('ivp').classList.contains('on'))renderIvp();
   if(tab==='home')renderHome();else if(tab==='tx')renderTx();else if(tab==='stats')renderStats();else if(tab==='bud')renderBud();else renderMore()}
 
+
+/* ---------- Investments page ---------- */
+let ivNav=null;
+const FQN={d:'Daily',w:'Weekly',m:'Monthly',y:'Yearly'},FQM={d:365/12,w:52/12,m:1,y:1/12};
+function openIvp(){$('ivp').classList.add('on');document.documentElement.style.overflow='hidden';history.pushState({...(history.state||{}),ivp:1},'');renderIvp();$('ivp').scrollTop=0}
+function closeIvp(){if(!$('ivp').classList.contains('on'))return;if(history.state&&history.state.ivp)history.back();else{$('ivp').classList.remove('on');document.documentElement.style.overflow=''}}
+function openInvSheet(cat,rep){openSheet(null);formType='inv';formDir='inv';formCat=cat||'';catsOpen=false;fillForm();if(rep)$('fRep').value=rep}
+function ivMonths(list){const out=[];const n=tod();for(let i=11;i>=0;i--){const d=new Date(n.getFullYear(),n.getMonth()-i,1),k=dstr(d).slice(0,7),a=list.filter(t=>t.date.startsWith(k));out.push([MN[d.getMonth()],sumT(a,'inv'),sumT(a,'red'),i===0])}return out}
+function ivChart(ms){const mx=Math.max(1,...ms.map(m=>Math.max(m[1],m[2])));return `<div class="iv-ch" role="img" aria-label="Money put in and taken out over the last 12 months">${ms.map(([m,a,b,now])=>`<div class="${now?'now':''}"><span class="b"><i style="height:${a/mx*100}%"></i><i style="height:${b/mx*100}%"></i></span><small>${m[0]}</small></div>`).join('')}</div><div class="iv-key"><span><i></i>Put in</span><span><i class="o"></i>Taken out</span></div>`}
+function renderIvp(){
+  const L=S.tx.filter(t=>t.type==='inv'||t.type==='red');
+  if(!L.length){$('ivB').innerHTML=`<div class="panel iv-empty"><div class="ic" style="background:var(--accs);color:var(--acc)">${svg('trend')}</div><b style="font-size:17px">No investments yet</b><span class="sub" style="font-size:14px">Add money you put into SIPs, stocks, FDs, gold or PPF. It is kept apart from your spending.</span><button class="pri" type="button" data-ivadd="">Add investment</button><button class="ghost" type="button" data-ivadd="" data-ivrep="m">Set up a monthly SIP</button></div>`;return}
+  const pin=sumT(L,'inv'),pout=sumT(L,'red'),net=pin-pout,cm=today().slice(0,7),mnet=netInv(L.filter(t=>t.date.startsWith(cm)));
+  const hold=byCat(L,'inv'),tot=hold.reduce((a,r)=>a+r[1],0);
+  const meta=c=>{const a=L.filter(t=>t.cat===c);return{n:a.length,last:a.reduce((m,t)=>t.date>m?t.date:m,'')}};
+  const sips=S.rec.filter(r=>r.type==='inv').sort((a,b)=>a.next.localeCompare(b.next)),perM=sips.reduce((a,r)=>a+r.amt*(FQM[r.freq]||1),0);
+  const ms=ivMonths(L),hasCh=ms.some(m=>m[1]||m[2]);
+  const sgn=x=>(x<0?'−':x>0?'+':'')+fmt(Math.abs(x));
+  $('ivB').innerHTML=`
+  <div class="iv-hero"><span>Net invested</span><b class="big num">${esc(fmtFit(net))}</b>
+   <div class="g"><div><span>Put in</span><b class="num">${esc(fmtFit(pin))}</b></div><div><span>Taken out</span><b class="num">${esc(fmtFit(pout))}</b></div><div><span>${esc(MN[+cm.slice(5)-1])} so far</span><b class="num ${mnet>0?'pos':mnet<0?'neg':''}">${esc(sgn(mnet))}</b></div></div></div>
+  <div class="sec"><h3>Where it is</h3><span class="sub">Tap for details</span></div>
+  <div class="panel" style="padding-block:4px">${hold.length?hold.map(([c,v])=>{const m=meta(c);return `<button class="iv-h" type="button" data-ivc="${esc(c)}">${catIc('inv',c)}<div class="m"><div class="t"><span>${esc(c)}</span><b class="num">${esc(fmt(v))}</b></div><small>${Math.round(v/tot*100)}% · ${m.n} ${m.n===1?'entry':'entries'} · last ${esc(relDay(m.last))}</small><div class="bar"><i style="width:${v/tot*100}%;background:${dcol('inv',c)}"></i></div></div></button>`}).join(''):'<p class="empty" style="padding:12px 0">Everything you put in has been taken out.</p>'}</div>
+  <div class="sec"><h3>Regular investments</h3>${sips.length?`<span class="sub num">${esc(fmt(perM))} a month</span>`:''}</div>
+  <div class="panel" style="padding-block:4px">${sips.length?sips.map(r=>`<div class="iv-h" style="cursor:default">${catIc('inv',r.cat)}<div class="m"><div class="t"><span>${esc(r.note||r.cat)}</span><b class="num">${esc(fmt(r.amt))}</b></div><small>${FQN[r.freq]||''} · ${esc(r.cat)} · next ${esc(relDay(r.next))}</small></div></div>`).join('')+`<div class="sub" style="padding:8px 0 10px">Stop a plan in More → Repeating.</div>`:`<div style="padding:12px 0"><p class="empty" style="padding:0 0 10px">No SIPs set up. A monthly SIP is added for you on its date.</p><button class="ghost" type="button" data-ivadd="" data-ivrep="m" style="width:100%">Set up a monthly SIP</button></div>`}</div>
+  ${hasCh?`<div class="sec"><h3>Last 12 months</h3></div><div class="panel">${ivChart(ms)}</div>`:''}
+  <div class="sec"><h3>Recent</h3><button class="link" type="button" id="ivAll">See this month in Activity</button></div>
+  <div class="panel" style="padding-block:4px">${sortTx(L).slice(0,8).map(t=>txRow(t,true)).join('')}</div>
+  <p class="iv-note">These amounts are what you put in and took out. They do not show current market value or returns.</p>`}
+function ivDetail(c){const L=S.tx.filter(t=>(t.type==='inv'||t.type==='red')&&t.cat===c),pin=sumT(L,'inv'),pout=sumT(L,'red');
+  stOpen(`<div class="row" style="margin-bottom:4px">${catIc('inv',c)}<div class="sp"><h3 id="sdT">${esc(c)}</h3><div class="sub">All time</div></div></div>
+  <div class="st-mini"><div><span>Put in</span><b class="num">${esc(fmtFit(pin))}</b></div><div><span>Taken out</span><b class="num">${esc(fmtFit(pout))}</b></div><div><span>Net</span><b class="num iv">${esc(fmtFit(pin-pout))}</b></div></div>
+  <div class="panel">${ivChart(ivMonths(L))}</div>
+  <div class="sub" style="margin:4px 2px">${L.length} ${L.length===1?'entry':'entries'}${L.length>40?' · showing latest 40':''}</div>
+  <div class="panel" style="padding-block:4px">${sortTx(L).slice(0,40).map(t=>txRow(t,true)).join('')}</div>
+  <button class="pri" type="button" data-ivadd="" data-ivcat="${esc(c)}" style="width:100%">Add to ${esc(c)}</button>`)}
+$('ivBack').onclick=closeIvp;
+$('hInvD').onclick=openIvp;
+document.addEventListener('click',async e=>{
+  const a=e.target.closest('[data-ivadd]');
+  if(a){const cat=a.dataset.ivcat||'',rp=a.dataset.ivrep||'';if($('sdet').classList.contains('on')){const w=new Promise(r=>{addEventListener('popstate',()=>r(),{once:true});setTimeout(r,500)});stClose();await w}openInvSheet(cat,rp);return}
+  const h=e.target.closest('[data-ivc]');if(h){ivDetail(h.dataset.ivc);return}
+  if(e.target.closest('#ivAll')){ivNav='tx';history.back()}});
 function renderHome(){
   const h=new Date().getHours();$('greet').textContent=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
   const mt=inMonth(month),inc=sumT(mt,'inc'),exp=sumT(mt,'exp');
@@ -725,7 +803,7 @@ function renderHome(){
   $('hPill').textContent=inc-exp>=0?`Saved ${fmt(inc-exp)} in ${mName(month,1)}`+(netInv(mt)>0?` · invested ${fmt(netInv(mt))}`:''):`Overspent ${fmt(exp-inc)} in ${mName(month,1)}`;
   $('hInc').textContent=fmtFit(inc);$('hExp').textContent=fmtFit(exp);$('hInv').textContent=fmtFit(netInv(mt));
   {const all=byCat(S.tx,'inv'),tot=all.reduce((a,r)=>a+r[1],0),mi=netInv(mt);
-   $('hInvP').innerHTML=tot?`<div class="row"><div class="sp"><div class="sub">Total invested</div><b class="num" style="font-size:22px">${esc(fmt(tot))}</b></div><div class="sub" style="text-align:right">${esc(mName(month,1))}<br><b class="num iv" style="font-size:15px">${mi>=0?'+':'−'}${esc(fmt(Math.abs(mi)))}</b></div></div>`+all.slice(0,4).map(([c,v])=>`<div class="row" style="padding-top:10px">${catIc('inv',c)}<div class="sp"><div class="row" style="gap:8px"><span class="sp" style="font-weight:600;font-size:14px">${esc(c)}</span><b class="num" style="font-size:14px">${esc(fmt(v))}</b></div><div class="bar" style="height:5px;background:var(--line);border-radius:3px;margin-top:5px"><i style="display:block;height:100%;border-radius:3px;width:${v/tot*100}%;background:${dcol('inv',c)}"></i></div></div></div>`).join(''):`<div class="row"><div class="ic" style="background:var(--accs);color:var(--acc)">${svg('trend')}</div><div class="sp" style="font-size:14px">Track your SIPs, stocks and FDs here. Tap + and choose <b>Invest</b>.</div></div>`}
+   $('hInvP').innerHTML=tot?`<div class="row"><div class="sp"><div class="sub">Total invested</div><b class="num" style="font-size:22px">${esc(fmt(tot))}</b></div><div class="sub" style="text-align:right">${esc(mName(month,1))}<br><b class="num iv" style="font-size:15px">${mi>=0?'+':'−'}${esc(fmt(Math.abs(mi)))}</b></div></div>`+all.slice(0,4).map(([c,v])=>`<div class="row" style="padding-top:10px">${catIc('inv',c)}<div class="sp"><div class="row" style="gap:8px"><span class="sp" style="font-weight:600;font-size:14px">${esc(c)}</span><b class="num" style="font-size:14px">${esc(fmt(v))}</b></div><div class="bar" style="height:5px;background:var(--line);border-radius:3px;margin-top:5px"><i style="display:block;height:100%;border-radius:3px;width:${v/tot*100}%;background:${dcol('inv',c)}"></i></div></div></div>`).join(''):`<div class="row"><div class="ic" style="background:var(--accs);color:var(--acc)">${svg('trend')}</div><div class="sp" style="font-size:14px">Track your SIPs, stocks and FDs here.</div></div><button class="pri" type="button" data-ivadd="" style="width:100%;margin-top:12px">Add investment</button>`;$('hInvD').style.display=tot?'':'none'}
   {const L0=+S.bud.total||0;const fc=x=>x>=1e5?fmtS(x):fmt(x);$('hChip').innerHTML=L0?(L0>=exp?`${esc(fc(L0-exp))}<br>left`:`Over by<br>${esc(fc(exp-L0))}`):'Set<br>budget';}
   {const rows=byCat(mt,'exp'),tot=rows.reduce((a,r)=>a+r[1],0);const have=new Set(rows.map(r=>r[0]));
    S.cats.exp.forEach(c=>{if(rows.length<4&&!have.has(c)&&c!=='Other'){rows.push([c,0]);have.add(c)}});
@@ -1077,7 +1155,7 @@ const closeSheet=()=>{$('sheet').classList.remove('on');if(history.state&&histor
 $('fab').onclick=()=>openSheet(null);
 $('fCancel').onclick=closeSheet;
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
-document.addEventListener('click',e=>{const r=e.target.closest('.tx');if(r){const t=S.tx.find(x=>x.id===r.dataset.id);if(t)openSheet(t)}});
+document.addEventListener('click',async e=>{const r=e.target.closest('.tx');if(!r)return;const t=S.tx.find(x=>x.id===r.dataset.id);if(!t)return;if($('sdet').classList.contains('on')){const w=new Promise(res=>{addEventListener('popstate',()=>res(),{once:true});setTimeout(res,500)});stClose();await w}openSheet(t)});
 $('f').addEventListener('submit',e=>{e.preventDefault();
   const amt=Math.round(parseFloat($('fAmt').value)*100)/100;
   if(!(amt>0))return $('fErr').textContent='Enter an amount above zero.';
