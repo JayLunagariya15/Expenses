@@ -500,7 +500,7 @@ input[type=number]{-moz-appearance:textfield}
 <form id="f" novalidate>
   <div class="grab"></div>
   <div class="seg seg3" id="fType"></div>
-  <div class="amt"><span id="fCur">₹</span><input id="fAmt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" aria-label="Amount"></div>
+  <div class="amt"><span id="fCur">₹</span><input id="fAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Amount"></div>
   <div id="fWords" class="awords" aria-live="polite"></div>
   <div id="fDirW" style="margin-bottom:4px"><div class="seg" id="fDir"></div></div>
   <div id="fCatWrap"><span class="fl">Category</span><div class="cgrid" id="fCats"></div></div>
@@ -550,7 +550,7 @@ input[type=number]{-moz-appearance:textfield}
 <script>
 {
 const DEMO=false;
-const APP_VER='4.1 Saffron · 14 Dec 2026';
+const APP_VER='4.2 Saffron · 15 Dec 2026';
 /* Paste your Firebase web config here (from Firebase console > Project settings > Your apps). Leave null for no cloud. */
 const FB_CONFIG={apiKey:"AIzaSyCwAagxeRNYkM-feSHM6DBPyM-wqhjMpiA",authDomain:"my-expenses-9293c.firebaseapp.com",projectId:"my-expenses-9293c",storageBucket:"my-expenses-9293c.firebasestorage.app",messagingSenderId:"1093867781606",appId:"1:1093867781606:web:0354fe86171f87ece36a27"};
 const $=id=>document.getElementById(id);
@@ -722,8 +722,13 @@ function amtWords(x){if(!(x>0)||x>=1e15)return '';const c=CWN[S.curCode]||null,b
   let maj=Math.floor(x+1e-9),min=ZDEC.has(S.curCode)||!c||!c[2]?0:Math.round((x-maj)*base);if(min>=base){maj++;min=0}
   const parts=[];if(maj||!min)parts.push(numWords(maj,ind)+(c?' '+c[maj===1?0:1]:''));if(min)parts.push(numWords(min,ind)+' '+c[min===1?2:3]);
   const t=parts.join(' and ');return t.charAt(0).toUpperCase()+t.slice(1)+(c?' only':'')}
-function showWords(){const fa=$('fAmt');fa.style.width=Math.max(1,fa.value.length)+.6+'ch';const v=parseFloat(fa.value),el=$('fWords');if(!(v>0)){el.innerHTML='';return}
-  const w=amtWords(v);el.innerHTML=`<b>${esc(fmt(v,v%1?2:0))}</b>${w?'<br>'+esc(w):''}`}
+function amtRaw(v){v=String(v==null?$('fAmt').value:v).replace(/[^\d.]/g,'');const i=v.indexOf('.');if(i>=0)v=v.slice(0,i+1)+v.slice(i+1).replace(/\./g,'').slice(0,2);v=v.replace(/^0+(?=\d)/,'');return v.slice(0,i>=0?i+3:15)}
+function amtGroup(raw){if(!raw)return '';const[a,b]=raw.split('.');const g=a?new Intl.NumberFormat(curLoc()==='en-IN'?'en-IN':'en-US',{maximumFractionDigits:0}).format(+a):'0';return g+(b!==undefined?'.'+b:'')}
+function setAmt(v){const fa=$('fAmt');fa.value=amtGroup(amtRaw(v));fa.style.width=Math.max(1,fa.value.length)*.62+.5+'em'}
+function onAmtInput(){const fa=$('fAmt'),pos=fa.selectionStart||0,before=fa.value.slice(0,pos).replace(/[^\d.]/g,'').length;setAmt(fa.value);
+  let n=0,c=0;const t=fa.value;while(c<t.length&&n<before){if(/[\d.]/.test(t[c]))n++;c++}try{fa.setSelectionRange(c,c)}catch(e){}showWords()}
+function showWords(){const fa=$('fAmt');const v=parseFloat(amtRaw()),el=$('fWords');if(!(v>0)){el.innerHTML='';return}
+  const w=amtWords(v);el.textContent=w}
 const symHTML=str=>{const t=esc(str),y=esc(S.cur);const i=t.indexOf(y);return i<0?t:t.slice(0,i)+'<span class="cs">'+y+'</span>'+t.slice(i+y.length).replace(/^\u00a0/,'&#8239;')};
 const fmtFit=(x,d=0)=>Math.abs(x)>=1e7?fmtS(x):fmt(x,d);
 const accName=id=>(S.accs.find(a=>a.id===id)||{name:'Deleted'}).name;
@@ -1221,19 +1226,19 @@ function openSheet(t){
   editId=t?t.id:null;formType=t?ck(t.type):'exp';formDir=t&&t.type==='red'?'red':'inv';formCat=t?t.cat:'';catsOpen=false;$('fAcc').value='';$('fTo').value='';
   if(t&&t.type!=='tr'){const k=ck(t.type);S.cats[k]=S.cats[k]||[];if(!S.cats[k].includes(t.cat))S.cats[k].push(t.cat)}
   fillForm();
-  $('fAmt').value=t?t.amt:'';$('fDate').value=t?t.date:(month===today().slice(0,7)?today():month+'-01');$('fNote').value=t?t.note:'';$('fRep').value='';
+  setAmt(t?String(t.amt):'');$('fDate').value=t?t.date:(month===today().slice(0,7)?today():month+'-01');$('fNote').value=t?t.note:'';$('fRep').value='';
   if(t){$('fAcc').value=t.acc;if(t.to)$('fTo').value=t.to}
   $('fDel').style.display=t?'':'none';$('fRepWrap').style.display=t?'none':'';$('fErr').textContent='';
   $('sheet').classList.add('on');history.pushState({...(history.state||{}),sheet:1},'');
   showWords();if(!t)setTimeout(()=>$('fAmt').focus(),60)}
 const closeSheet=()=>{$('sheet').classList.remove('on');if(history.state&&history.state.sheet)history.back()};
 $('fab').onclick=()=>openSheet(null);
-$('fAmt').addEventListener('input',showWords);
+$('fAmt').addEventListener('input',onAmtInput);
 $('fCancel').onclick=closeSheet;
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.addEventListener('click',async e=>{const r=e.target.closest('.tx');if(!r)return;const t=S.tx.find(x=>x.id===r.dataset.id);if(!t)return;if($('sdet').classList.contains('on')){const w=new Promise(res=>{addEventListener('popstate',()=>res(),{once:true});setTimeout(res,500)});stClose();await w}openSheet(t)});
 $('f').addEventListener('submit',e=>{e.preventDefault();
-  const amt=Math.round(parseFloat($('fAmt').value)*100)/100;
+  const amt=Math.round(parseFloat(amtRaw())*100)/100;
   if(!(amt>0))return $('fErr').textContent='Enter an amount above zero.';
   if(formType==='tr'&&$('fAcc').value===$('fTo').value)return $('fErr').textContent='Choose two different accounts.';
   const date=$('fDate').value||today(),old=S.tx.find(x=>x.id===editId);
