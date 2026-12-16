@@ -340,9 +340,9 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
   .bp-row input{width:96px;min-height:40px;text-align:right;background:var(--bg);font-weight:700;font-size:15px;padding:0 10px;flex:none}
   .bp-roll{display:flex;align-items:center;gap:12px}
   .bp-roll .m{flex:1;line-height:1.3}.bp-roll .m b{display:block;font-size:14px}.bp-roll .m small{font-size:12px;color:var(--sub)}
-  .sw{width:50px;min-height:30px;height:30px;border-radius:15px;background:var(--seg);padding:0;position:relative;flex:none}
-  .sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .15s}
-  .sw[aria-checked=true]{background:var(--acc)}.sw[aria-checked=true]::after{left:23px}
+  .tgl{width:50px;min-height:30px;height:30px;border-radius:15px;background:var(--seg);padding:0;position:relative;flex:none}
+  .tgl::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .15s}
+  .tgl[aria-checked=true]{background:var(--acc)}.tgl[aria-checked=true]::after{left:23px}
   @media (max-width:360px){.bp-row input{width:84px}}
   </style>
   <div class="panel" style="margin-top:14px">
@@ -354,7 +354,7 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
   </div>
   <div class="sec"><h3>Category limits</h3><span class="sub">Spent so far</span></div>
   <div class="panel" id="bCats" style="padding-block:2px"></div>
-  <div class="panel bp-roll"><div class="m"><b>Carry unused money forward</b><small>What's left of a category's limit is added to it next month.</small></div><button type="button" class="sw" id="bRoll" role="switch" aria-checked="false" aria-label="Carry unused money forward"></button></div>
+  <div class="panel bp-roll"><div class="m"><b>Carry unused money forward</b><small>What's left of a category's limit is added to it next month.</small></div><button type="button" class="tgl" id="bRoll" role="switch" aria-checked="false" aria-label="Carry unused money forward"></button></div>
 </section>
 
 <!-- MORE -->
@@ -550,7 +550,7 @@ input[type=number]{-moz-appearance:textfield}
 <script>
 {
 const DEMO=false;
-const APP_VER='4.2 Saffron · 15 Dec 2026';
+const APP_VER='4.3 Saffron · 16 Dec 2026';
 /* Paste your Firebase web config here (from Firebase console > Project settings > Your apps). Leave null for no cloud. */
 const FB_CONFIG={apiKey:"AIzaSyCwAagxeRNYkM-feSHM6DBPyM-wqhjMpiA",authDomain:"my-expenses-9293c.firebaseapp.com",projectId:"my-expenses-9293c",storageBucket:"my-expenses-9293c.firebasestorage.app",messagingSenderId:"1093867781606",appId:"1:1093867781606:web:0354fe86171f87ece36a27"};
 const $=id=>document.getElementById(id);
